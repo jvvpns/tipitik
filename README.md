@@ -6,7 +6,7 @@
 
 Turn a Mac and a monitor into a shared event album. Guests join Wi-Fi, scan the upload code and contribute photos from their phones. The host can personalize the welcome screen, preview the guest experience and present a looping slideshow. Photos stay on the host Mac.
 
-![Tipitik Studio showing a Capiz sunset and the theme editor with a temporary example event](docs/studio.jpg)
+![Tipitik Studio with the Ventanilla theme, its editor and a temporary example event](docs/studio.jpg)
 
 ## Requirements
 
@@ -17,7 +17,7 @@ Use a Mac with Python 3.9+, Apple command line tools including clang, and Node w
 On macOS, open Terminal in this folder and run
 
 ```sh
-./start.command --preview capiz --port 8181
+./start.command --preview ventanilla --port 8181
 ```
 
 Open [Studio on this Mac](http://127.0.0.1:8181/studio). Try switching designs and creating an event. Use the Wi-Fi tab's upload link on the same Mac to try a photo. The preview is temporary and loopback-only. Control–C discards preview events and photos. Existing albums stay untouched.
@@ -26,23 +26,34 @@ Open [Studio on this Mac](http://127.0.0.1:8181/studio). Try switching designs a
 
 1. Connect the Mac to the event Wi-Fi. Double-click **start.command** or run `./start.command` in Terminal. Keep Terminal open. If port 8080 is in use, run `./start.command --port 8081` and follow the printed Studio link.
 2. Open [Tipitik Studio](http://127.0.0.1:8080/studio) on the Mac. The first launch creates a persistent starter event. Select **New event** to start a fresh album, or choose an existing event from the title menu.
-3. Choose a theme in **Design**. Adjust the typeface, accent, motion and background shade. **Custom** accepts JPG, PNG or WebP up to 8 MiB. Use **Details** to change the invitation, phone copy and slide duration.
-4. In **Wi-Fi**, enter the network name and password locally. No credentials are retrieved from the system. The password field stays blank after saving. Leave it blank to keep the existing password for the same network. Anyone who photographs the QR can recover the credentials.
+3. Choose a theme in **Design**. Adjust the typeface, accent, motion and the dimming around photos. **Your own frame** accepts a PNG, JPG or WebP up to 8 MiB. See [Use your own frame](#use-your-own-frame). **Photo position** moves or resizes the space for photos. Drag the outline on the Slideshow preview, or use arrow keys and Shift with arrow keys. Use **Details** to change the invitation, phone copy and slide duration.
+4. In **Wi-Fi**, enter the network name and password locally. No credentials are retrieved from the system. The password field stays blank after saving. Leave it blank to keep the existing password for the same network. For later events choose a network under **Use saved Wi-Fi** and save. The password is copied between event folders on this Mac and never shown. Anyone who photographs the QR can recover the credentials.
 5. Use **Welcome**, **Slideshow** and **Phone** to review the draft. The slideshow preview shows the latest photo and saved QR settings. **Save changes** updates the live display. Refresh an already open guest page to see new wording or styling.
 6. Move the browser to the monitor and choose **Present**. Press Escape or use Exit presentation to return. For separate displays, keep Studio on the laptop and open [the live album](http://127.0.0.1:8080/) in a second window on the monitor. Use Control–Command–F for browser fullscreen.
 7. **Event activity** shows total photos, current upload requests, available storage and the six latest photos. Finish active uploads before switching events. Guests should rescan after a switch or restart. Press Control–C in Terminal to stop.
+
+## Use your own frame
+
+Design a landscape picture in Canva or any editor and leave an empty area for the photos. 1920×1080 or 1600×1000 works well. Export a PNG with a transparent window, or leave the window plain white.
+
+1. In **Design**, choose **Your own frame** or drop the file onto the preview.
+2. Studio finds the empty window and picks a surround color from the artwork's edge. Drag the outline or its corner to adjust it. With the keyboard, arrow keys move it and Shift with arrow keys resizes it.
+3. Choose **Background** instead of **Frame** if the picture has no window. It is dimmed and photos sit on top.
+4. Save.
+
+Photos always appear whole and in front of the artwork. Both QR codes keep their own space beside it, so a design cannot cover a face or a code. Studio accepts pictures only, not HTML or CSS, because guests' phones open whatever is uploaded. Leave QR codes out of the picture.
 
 ## Local files
 
 Each event gets its own folder under `events/`. Back up that folder privately. Originals in photos/ may include location metadata. The slides/ folder stores oriented JPEG copies for display. The Wi-Fi settings are local plaintext. Clear them in Studio and save after the event.
 
-For terminal setup, `./start.command new summer-social` creates and selects a new event. Use `./start.command use summer-social` to switch back before launch. Restart after hand-editing files. [DESIGN.md](DESIGN.md) covers the five included themes, custom artwork and CSS overrides.
+For terminal setup, `./start.command new summer-social` creates and selects a new event. Use `./start.command use summer-social` to switch back before launch. Restart after hand-editing files. Events saved with an earlier theme open in the closest new one. A theme.css written for an earlier theme may need adjusting. [DESIGN.md](DESIGN.md) covers the three included themes, custom artwork and CSS overrides.
 
 ## Ask an AI coding agent
 
 Open this folder as the workspace and give the agent a brief like this one.
 
-> Read AGENTS.md. Create a new event called garden-night for a spring anniversary. Use Midnight, warm English copy and eight-second slides. Keep the whole photo visible. Leave Wi-Fi blank, preserve all other events and test locally. Ask about any material details that are missing.
+> Read AGENTS.md. Create a new event called garden-night for a spring anniversary. Use Tuldok, warm English copy and eight-second slides. Keep the whole photo visible. Leave Wi-Fi blank, preserve all other events and test locally. Ask about any material details that are missing.
 
 An agent can follow [AGENTS.md](AGENTS.md) with optional UI/UX Pro Max and design-taste-frontend skills. Neither is required to run Tipitik. Event styling and selected artwork are served to guests, so keep personal data out of them. Only reusable changes such as new themes belong in the public template.
 
@@ -62,7 +73,7 @@ Keep guest photos, network settings and local event folders out of issues, pull 
 ### Release checklist for maintainers
 
 1. Review `git diff --cached`, including sample wording, assets and dependencies. Review existing history and your commit author email before publishing.
-2. Run `python3 -B check_public.py` in a Git checkout. It checks staged filenames, file modes, blank Wi-Fi defaults, the reviewed screenshot digest, common sensitive patterns and the staged ignore rules. It cannot detect every kind of private content.
+2. Run `python3 -B check_public.py` in a Git checkout. It checks staged filenames, file modes, blank Wi-Fi defaults, the reviewed digest of every image and font, common sensitive patterns and the staged ignore rules. It cannot detect every kind of private content.
 3. Build the archive below from the reviewed index. Extract it into an empty folder and run `./start.command test` inside Tipitik. Never share a copy of the working folder.
 
 ```sh
@@ -74,4 +85,4 @@ After publishing, enable GitHub’s template repository option if you want other
 
 MIT licensed. The QR encoder is loaded from the host npm installation and retains its own license.
 
-Studio uses the bundled Figtree typeface under the [SIL Open Font License](public/studio/OFL.txt).
+Studio uses the bundled Figtree typeface. The themes use Jost, Anybody and Archivo. All four are under the SIL Open Font License, included beside each font.

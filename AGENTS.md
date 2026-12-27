@@ -12,7 +12,7 @@ The host opens /studio. The live monitor uses / and guests use /upload. Keep Stu
 2. For a new event run `./start.command new event-id` once. To select an existing event use `./start.command use event-id`. Selection affects the next start. Confirm before interrupting an active server or switching an event the host is running.
 3. Change only the selected event's event.json, design.json, theme.css and approved assets/. Keep credentials with the host. Never read wifi.json, retrieve stored credentials, inspect guest images or include private names, photos or network details in tracked files, logs, screenshots or issues.
 4. Treat event copy as plain text. Keep a clear explanation that uploads appear on the shared screen. Make one memorable visual choice grounded in the event. Follow DESIGN.md for layout and accessibility.
-5. Run `./start.command test`. Use `./start.command --preview capiz --port 8181` with the appropriate pack for synthetic visual checks. Preview uses sample copy and disposable storage. To check actual private styling with host permission, run the selected event on loopback with `./start.command --ip 127.0.0.1 --port 8181`. Real-event uploads persist. Report what needs physical devices.
+5. Run `./start.command test`. Use `./start.command --preview ventanilla --port 8181` with the appropriate pack for synthetic visual checks. Preview uses sample copy and disposable storage. To check actual private styling with host permission, run the selected event on loopback with `./start.command --ip 127.0.0.1 --port 8181`. Real-event uploads persist. Report what needs physical devices.
 
 ## Optional design skills
 

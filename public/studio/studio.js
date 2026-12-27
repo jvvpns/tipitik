@@ -16,7 +16,7 @@ function icon(key){
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
 const labels={title:'Event name',seconds:'Seconds per slide',eyebrow:'Opening line',headline:'Welcome headline',accent:'Highlighted line',invitation:'Invitation',uploadHeading:'Phone headline',uploadMessage:'Photo sharing notice'};
 const fields={};
-let state,theme,accent,background,image,dirty=false,wifiDirty=false,saving=false,view='welcome',assetURL='',lastPhotos='',ready=false;
+let state,theme,accent,background,image,opening=null,backdrop='',dirty=false,wifiDirty=false,saving=false,view='welcome',assetURL='',lastPhotos='',ready=false,turn=0,placement=null,adjusting=false,wifiFrom='';
 const frame=$('preview'), packs=new Map();
 function message(text=''){
  $('notice').textContent=text;
@@ -48,59 +48,151 @@ for(const [key,name] of Object.entries(labels)){
  $('fields').append(wrapper);
  el.oninput=mark;
 }
+const about={ventanilla:'Capiz window at night',telon:'Ticket on checked cloth',tuldok:'Living dots',custom:'Upload a PNG or photo'};
 function sample(name){
  const button=document.createElement('button');
- button.dataset.theme=name;button.setAttribute('aria-label',label(name));
+ button.dataset.theme=name;
  const thumb=document.createElement('span');
  thumb.className='thumb';
  if(name==='custom'){
-   thumb.classList.add('custom');
-   thumb.innerHTML=icon('upload');
+   thumb.classList.add('custom');thumb.innerHTML=icon('upload');
    button.onclick=()=>$('image').click();
  }else{
-   const pack=packs.get(name);
-   thumb.style.setProperty('--scene',pack.scene);
-   thumb.style.setProperty('--gold',pack.gold);
-   if(pack.art)thumb.style.setProperty('--art','url(/studio/pack/'+name+'/art.svg)');
-   thumb.innerHTML='<b aria-hidden="true">Aa</b>';
-   button.onclick=()=>{
-     theme=name;
-     resetImage();
-     accent='';
-     mark();
-   };
+   const picture=new Image();picture.alt='';picture.src='/studio/pack/'+name+'/thumb.jpg';thumb.append(picture);
+   button.onclick=()=>{theme=name;resetImage();accent='';message();mark()};
  }
- button.append(thumb,label(name));
+ const title=document.createElement('b'),note=document.createElement('small');
+ title.textContent=name==='custom'?'Your own frame':label(name);note.textContent=about[name]||'';
+ button.append(thumb,title,note);
  $('themes').append(button);
 }
 async function getPacks(names){
- await Promise.all(names.map(async name=>{
-   const css=(await (await load('pack/'+name+'/theme.css')).text()).replaceAll('/theme/art.svg','/studio/pack/'+name+'/art.svg');
-   const token=k=>css.match(new RegExp('--'+k+':([^;]+)'))?.[1];
-   packs.set(name,{css,scene:token('scene')||'#164b47',gold:token('gold')||'#ffda86',art:css.includes('/art.svg')});
+ const order=[...new Set(['ventanilla','telon','tuldok',...names])].filter(n=>names.includes(n));
+ await Promise.all([...order,'frame'].map(async name=>{
+   const css=await (await load('pack/'+name+'/theme.css')).text();
+   packs.set(name,css.match(/--gold:([^;]+)/)?.[1]||'#ffc37a');
  }));
- for(const name of ['capiz',...names.filter(n=>n!=='capiz')]){
-   if(!packs.has(name))continue;
-   sample(name);
-   $('newTheme').add(new Option(label(name),name));
- }
+ for(const name of order){sample(name);$('newTheme').add(new Option(label(name),name))}
  sample('custom');
 }
 function resetImage(){
  if(assetURL)URL.revokeObjectURL(assetURL);
- assetURL='';background='';image=null;$('image').value='';
+ assetURL='';background='';image=null;opening=null;backdrop='';$('image').value='';
 }
-$('image').onchange=async()=>{
- const file=$('image').files[0];
+// Largest clear rectangle in a grid of 0s and 1s.
+function largest(mask,w,h){
+ const tall=new Array(w).fill(0);let best={area:0};
+ for(let y=0;y<h;y++){
+   for(let x=0;x<w;x++)tall[x]=mask[y*w+x]?tall[x]+1:0;
+   const stack=[];
+   for(let x=0;x<=w;x++){
+     const now=x<w?tall[x]:0;let from=x;
+     while(stack.length&&stack.at(-1)[1]>=now){
+       const [start,height]=stack.pop(),area=height*(x-start);
+       if(area>best.area)best={area,x:start,y:y-height+1,w:x-start,h:height};
+       from=start;
+     }
+     stack.push([from,now]);
+   }
+ }
+ return best;
+}
+function flood(mask,w,h,seeds){
+ const seen=new Uint8Array(w*h),queue=seeds.filter(i=>mask[i]);queue.forEach(i=>seen[i]=1);
+ while(queue.length){
+   const i=queue.pop(),x=i%w;
+   for(const n of [x&&i-1,x<w-1&&i+1,i-w,i+w])if(n!==false&&n>=0&&n<w*h&&mask[n]&&!seen[n]&&(n!==0||i===1||i===w)){seen[n]=1;queue.push(n)}
+ }
+ return seen;
+}
+// Finds the see-through window, or a white one, and a surround color from the artwork's edge.
+function inspect(picture){
+ const scale=Math.min(1,260/Math.max(picture.naturalWidth,picture.naturalHeight)),w=Math.max(8,Math.round(picture.naturalWidth*scale)),h=Math.max(8,Math.round(picture.naturalHeight*scale));
+ const c=document.createElement('canvas');c.width=w;c.height=h;
+ const q=c.getContext('2d',{willReadFrequently:true});q.drawImage(picture,0,0,w,h);
+ const d=q.getImageData(0,0,w,h).data,edge=[],n=w*h;
+ for(let i=0;i<n;i++)if(i<w||i>=n-w||i%w===0||i%w===w-1)edge.push(i);
+ const clear=new Uint8Array(n);let any=0;
+ for(let i=0;i<n;i++)if(d[i*4+3]<40){clear[i]=1;any++}
+ let mask=clear;
+ if(any>n*.03){
+   const outside=flood(clear,w,h,edge),inside=clear.map((v,i)=>v&&!outside[i]?1:0);
+   if(largest(inside,w,h).area>n*.04)mask=inside;
+ }else{
+   const white=clear.map((v,i)=>Math.min(d[i*4],d[i*4+1],d[i*4+2])>232?1:0);
+   mask=flood(white,w,h,[Math.floor(h/2)*w+Math.floor(w/2)]);
+ }
+ const r=largest(mask,w,h),round=v=>Math.round(v*1e4)/1e4;
+ const found=r.area>n*.04&&r.w>w*.12&&r.h>h*.12?[round((r.x+.6)/w),round((r.y+.6)/h),round((r.w-1.2)/w),round((r.h-1.2)/h)]:null;
+ const solid=edge.filter(i=>d[i*4+3]>200),mean=k=>solid.length?Math.round(solid.reduce((s,i)=>s+d[i*4+k],0)/solid.length):[23,25,29][k];
+ return {found,color:'#'+[0,1,2].map(k=>mean(k).toString(16).padStart(2,'0')).join('')};
+}
+async function choose(file){
  if(!file)return;
- if(file.size>8388608){message('Choose a background up to 8 MiB.');return}
+ if(file.size>8388608){message('Choose an image up to 8 MiB.');return}
  const probe=new Image(),url=URL.createObjectURL(file);
  probe.src=url;
  try{await probe.decode()}catch{URL.revokeObjectURL(url);message('Choose a valid image.');return}
  resetImage();
- image=file;assetURL=url;message();mark();
-};
-$('removeBg').onclick=()=>{resetImage();mark()};
+ image=file;assetURL=url;
+ const {found,color}=inspect(probe);
+ opening=found;backdrop=color;
+ message(found?'':'No clear photo window found, so this fills the background. Choose Frame to set a window yourself.');
+ mark();
+}
+$('image').onchange=()=>choose($('image').files[0]);
+$('canvas').ondragover=e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault()};
+$('canvas').ondrop=e=>{e.preventDefault();if(!saving)choose(e.dataTransfer.files[0])};
+$('replaceArt').onclick=()=>$('image').click();
+$('removeBg').onclick=()=>{resetImage();message();mark()};
+for(const b of $('kind').children)b.onclick=()=>{opening=b.dataset.kind==='frame'?opening||[.1,.1,.8,.8]:null;message();mark()};
+$('backdropColor').oninput=()=>{backdrop=$('backdropColor').value;mark()};
+// An outline is moved by its body and resized by its corner, with a pointer or arrow keys.
+function outline(el,area,min,get,set){
+ const hold=(v,a,b)=>Math.min(b,Math.max(a,v)),middle=(at,size)=>Math.abs(at+size/2-.5)<.012?.5-size/2:at;
+ function move(dx,dy,resize,from,snap){
+   let [x,y,w,h]=from;
+   if(resize){w=hold(w+dx,min,1-x);h=hold(h+dy,min,1-y)}else{x=hold(x+dx,0,1-w);y=hold(y+dy,0,1-h);if(snap){x=middle(x,w);y=middle(y,h)}}
+   set([x,y,w,h].map(v=>Math.floor(v*1e4+.01)/1e4));mark();
+ }
+ el.onpointerdown=e=>{
+   e.preventDefault();el.focus();el.setPointerCapture(e.pointerId);
+   const box=area(),from=[...get()],resize=e.target.className==='corner',x=e.clientX,y=e.clientY;
+   el.onpointermove=m=>move((m.clientX-x)/box.width,(m.clientY-y)/box.height,resize,from,true);
+   el.onpointerup=el.onpointercancel=()=>{el.onpointermove=null};
+ };
+ el.onkeydown=e=>{
+   const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+   if(d){e.preventDefault();move(d[0]*.01,d[1]*.01,e.shiftKey,get())}
+ };
+}
+outline($('window'),()=>$('cut').getBoundingClientRect(),.1,()=>opening,v=>opening=v);
+// The theme's safe area on the preview, in screen pixels.
+function safe(){
+ const a=frame.contentWindow.Tipitik.area(),r=frame.getBoundingClientRect(),k=r.width/frame.width;
+ return {left:r.left+a.x*k,top:r.top+a.y*k,width:a.w*k,height:a.h*k};
+}
+outline($('spot'),safe,.4,()=>placement||[0,0,1,1],v=>placement=v);
+function showSpot(){
+ const on=adjusting&&view==='screen'&&ready&&frame.contentWindow.Tipitik?.ready&&!(artwork()&&opening);
+ $('spot').hidden=!on;$('adjust').setAttribute('aria-pressed',adjusting);$('adjust').textContent=adjusting?'Done':'Adjust';
+ $('resetPlace').hidden=!placement;
+ if(!on)return;
+ const a=safe(),box=$('canvas').getBoundingClientRect(),[x,y,w,h]=placement||[0,0,1,1];
+ Object.assign($('spot').style,{left:a.left-box.left+a.width*x+'px',top:a.top-box.top+a.height*y+'px',width:a.width*w+'px',height:a.height*h+'px'});
+}
+$('adjust').onclick=()=>{adjusting=!adjusting;if(adjusting)changeView('screen');else showSpot()};
+$('resetPlace').onclick=()=>{placement=null;mark()};
+// Stands in for a guest photo until the first one arrives.
+let example;
+function samplePhoto(){
+ if(example)return example;
+ const c=document.createElement('canvas');c.width=1200;c.height=800;const g=c.getContext('2d'),sky=g.createLinearGradient(0,0,0,800);
+ sky.addColorStop(0,'#7fa3b5');sky.addColorStop(.62,'#f0c9a0');g.fillStyle=sky;g.fillRect(0,0,1200,800);
+ g.fillStyle='#fff1d6';g.beginPath();g.arc(820,430,74,0,7);g.fill();
+ for(const [color,y,h] of [['#8a8f8c',520,120],['#59706c',600,90],['#2f4a4a',690,60]]){g.fillStyle=color;g.beginPath();g.moveTo(0,800);for(let x=0;x<=1200;x+=20)g.lineTo(x,y+Math.sin(x/170+y)*h*.5+Math.sin(x/61+y)*h*.12);g.lineTo(1200,800);g.fill()}
+ return example=c.toDataURL('image/jpeg',.86);
+}
 $('accentColor').oninput=()=>{accent=$('accentColor').value;mark()};
 $('resetColor').onclick=()=>{accent='';mark()};
 for(const key of ['font','motion','shade'])$(key).oninput=mark;
@@ -109,83 +201,104 @@ function wifiChange(){
  $('passLabel').hidden=$('security').value==='nopass';
  mark();
 }
-$('network').oninput=wifiChange;
+$('network').oninput=()=>{forget();wifiChange()};
+function forget(){
+ wifiFrom='';
+ for(const b of $('networks').children)b.setAttribute('aria-pressed','false');
+ $('password').placeholder=state.configured?'Leave blank to keep saved password':'Enter locally';
+}
+// Reuse copies the saved password between event folders on the server. It never reaches this page.
+function showNetworks(){
+ $('reuse').hidden=!state.networks.length;
+ $('networks').replaceChildren(...state.networks.map(n=>{
+   const b=document.createElement('button'),name=document.createElement('span'),from=document.createElement('small');
+   name.textContent=n.ssid;from.textContent=n.title;b.append(name,from);b.setAttribute('aria-pressed','false');
+   b.onclick=()=>{
+     forget();wifiFrom=n.id;b.setAttribute('aria-pressed','true');
+     $('ssid').value=n.ssid;$('password').value='';$('password').placeholder='Saved password will be used';
+     $('wifiHint').textContent='Save to use this network for '+(fields.title.value||'this event')+'.';wifiChange();
+   };
+   return b;
+ }));
+}
 $('clearWifi').onclick=()=>{
  $('password').value=$('ssid').value='';
- $('hiddenNetwork').checked=false;
+ $('hiddenNetwork').checked=false;forget();
  $('security').value='WPA';wifiChange();
 };
 function resize(){
  const box=$('canvas'),phone=view==='phone',w=phone?390:1280,h=phone?800:720;
  frame.width=w;frame.height=h;
  frame.style.setProperty('--scale',Math.min(box.clientWidth/w,box.clientHeight/h));
+ showSpot();
 }
 new ResizeObserver(resize).observe($('canvas'));
-function paint(){
+const palettes=new Map();
+async function palette(...colors){
+ const key=colors.map(c=>c.replace('#','')).join('/');
+ if(!palettes.has(key))palettes.set(key,(await load('palette/'+key)).text());
+ return palettes.get(key);
+}
+const artwork=()=>image?assetURL:background?'/theme/background':'';
+function paint(){draw().catch(error)}
+async function draw(){
  if(!state)return;
- const pack=packs.get(theme);
- const color=accent||pack.gold;
+ showSpot();
+ const own=!!artwork(),pack=own?'frame':theme,color=accent||packs.get(pack);
  $('accentColor').value=color;
  $('accentColor').parentElement.style.setProperty('--accent',color);
  $('hex').textContent=color.toUpperCase();
  $('resetColor').hidden=!accent;
  $('percent').textContent=$('shade').value+'%';
- $('imageRow').hidden=!image&&!background;
- $('filename').textContent=image?.name||'Custom background';
- setButtons('themes','theme',image||background?'custom':theme);
- $('title').textContent=fields.title.value||'Untitled event';
- if(!ready)return;
- const doc=frame.contentDocument;
- if(!doc?.body)return;
- doc.documentElement.dataset.theme=theme;
- let style=doc.querySelector('#draft');
- if(!style){
-   doc.querySelector('link[href="/theme.css"]')?.remove();
-   style=doc.createElement('style');style.id='draft';doc.head.append(style);
+ $('shadeRow').hidden=own;
+ $('own').hidden=!own;$('placeRow').hidden=!!(own&&opening);
+ setButtons('themes','theme',own?'custom':theme);
+ $('themes').querySelector('.custom').style.backgroundImage=own?'url("'+artwork()+'")':'';
+ if(own){
+   $('filename').textContent=image?.name||'Saved artwork';
+   setButtons('kind','kind',opening?'frame':'background');
+   if($('art').getAttribute('src')!==artwork())$('art').src=artwork();
+   $('window').hidden=!opening;$('backdropRow').hidden=!opening;
+   $('cutHint').textContent=opening?'Drag the outline to where photos belong. Pull its corner to resize.':'Photos and codes sit on top of this picture.';
+   if(opening)['left','top','width','height'].forEach((side,i)=>$('window').style[side]=opening[i]*100+'%');
+   $('backdropColor').value=backdrop||'#17191d';$('backdropColor').parentElement.style.setProperty('--accent',backdrop||'#17191d');
+   $('backdropHex').textContent=(backdrop||'#17191d').toUpperCase();
  }
+ $('title').textContent=fields.title.value||'Untitled event';
+ const mine=++turn,recent=view==='screen'&&(state.recent[0]||'sample'),src='/studio/'+(view==='phone'?'phone/':'view/')+pack+(recent?'?photo':'');
+ if(frame.getAttribute('src')!==src){ready=false;frame.src=src;return}
+ if(!ready)return;
+ const colors=await palette(accent,own?backdrop:'');
+ if(mine!==turn||!ready)return;
+ const doc=frame.contentDocument,page=frame.contentWindow;
+ if(!doc?.body)return;
+ let style=doc.querySelector('#draft');
+ if(!style){style=doc.createElement('style');style.id='draft';doc.head.append(style)}
  const face={classic:'Georgia,serif',modern:'system-ui,sans-serif',book:'Palatino,serif'}[$('font').value];
- const bg=image?assetURL:background?'/theme/background':'';
- style.textContent=pack.css+'\n:root{--gold:'+color+';--shade:'+$('shade').value+'%;'+(face?'--serif:'+face:'')+'}'+
- (bg?'#stage,.phone{background:linear-gradient(#080b18a8,#080b18a8),url("'+bg+'") center/cover}.sky{display:none}':'')+
- state.override+
- (!$('motion').checked?'*,*::before,*::after{animation:none!important}':'')+
- (view==='welcome'?'.display{padding:0;display:block}header,footer{display:none}#stage{height:100dvh;border:0;border-radius:0}':'');
+ style.textContent=(face?':root{--serif:'+face+'}':'')+colors+(own?'.phone .hero{background-image:url("'+artwork()+'")}':'')+state.override;
  const put=(sel,text)=>{const el=doc.querySelector(sel);if(el)el.textContent=text};
  if(view==='phone'){
-   put('.caps',fields.title.value);put('h1',fields.uploadHeading.value);put('main p',fields.uploadMessage.value);
- }else{
-   put('h1',fields.title.value);
-   put('#welcome .caps','✦   '+fields.eyebrow.value+'   ✦');
-   const text=doc.querySelector('strong');
-   if(text)text.firstChild.nodeValue=fields.headline.value||' ';
-   put('strong i',fields.accent.value);put('#welcome p',fields.invitation.value);
-   put('#status',state.count+' photos');
-   put('#link',state.url.slice(7));
-   put('#ssid',state.configured?state.wifi.ssid:'Wi-Fi not set up');
-   if(state.configured&&doc.getElementById('network')){
-     const img=doc.createElement('img');img.className='code';img.src='/wifi.svg';img.alt='Wi-Fi QR';
-     doc.getElementById('network').replaceWith(img);
-   }
-   if(view==='screen'&&state.recent.length){
-     doc.querySelector('#welcome').hidden=true;
-     const stage=doc.querySelector('#stage');
-     stage.classList.add('playing');
-     const img=stage.querySelector('img')||doc.createElement('img');
-     const src='/slides/'+state.recent[0];
-     if(img.getAttribute('src')!==src)img.src=src;
-     if(!img.isConnected)stage.append(img);
-   }
+   put('.event',fields.title.value);put('#heading',fields.uploadHeading.value);put('.notice',fields.uploadMessage.value);page.phoneMotion?.($('motion').checked);return;
  }
+ const copy=Object.fromEntries(['title','eyebrow','headline','accent','invitation'].map(k=>[k,fields[k].value||' ']));
+ page.Tipitik.update({shade:$('shade').value/100,motion:$('motion').checked,frame:artwork(),opening,backdrop,placement},copy);
+ page.network(state.configured?state.wifi.ssid:'');
+ put('#link',state.url.slice(7));
+ if(recent&&doc.body.dataset.shown!==recent){
+   doc.body.dataset.shown=recent;
+   while(!page.Tipitik.ready){await new Promise(r=>setTimeout(r,60));if(mine!==turn&&!ready)return}
+   await page.Tipitik.show(recent==='sample'?samplePhoto():'/slides/'+recent,state.count||1);
+ }
+ showSpot();
 }
 function changeView(next){
- view=next;ready=false;
+ view=next;
  setButtons('views','view',view);
  $('canvas').classList.toggle('phone',view==='phone');
- $('format').textContent={welcome:'Welcome screen',screen:'Slideshow preview',phone:'Guest upload page'}[view];
- frame.onload=()=>{ready=true;paint()};
- frame.src=view==='phone'?'/upload':'/studio/view';
- resize();
+ $('format').textContent={welcome:'Welcome screen',screen:state.recent.length?'Latest photo':'Example photo',phone:'Guest upload page'}[view];
+ resize();paint();
 }
+frame.onload=()=>{ready=true;paint()};
 for(const b of $('views').children)b.onclick=()=>changeView(b.dataset.view);
 for(const b of $('tools').children)b.onclick=()=>{
  setButtons('tools','panel',b.dataset.panel);
@@ -207,7 +320,7 @@ function stats(data){
 function populate(data){
  state=data;
  resetImage();
- theme=data.event.theme;accent=data.design.accent;background=data.design.background;
+ theme=data.event.theme;accent=data.design.accent;background=data.design.background;opening=data.design.opening||null;backdrop=data.design.backdrop||'';placement=data.design.placement||null;
  for(const key in fields)fields[key].value=data.event[key];
  $('font').value=data.design.font||'theme';
  $('motion').checked=data.design.motion;
@@ -218,6 +331,7 @@ function populate(data){
  $('security').value=data.wifi.security;
  $('passLabel').hidden=data.wifi.security==='nopass';
  $('hiddenNetwork').checked=data.wifi.hidden;
+ wifiFrom='';showNetworks();
  $('wifiHint').textContent=data.configured?'Wi-Fi code enabled. Save to apply changes.':'Save network details to show the Wi-Fi code.';
  $('mode').textContent=data.sample?'Sample event · Temporary':data.local?'This Mac only':'On local network';
  $('url').textContent=$('url').href=data.url;
@@ -228,7 +342,7 @@ function populate(data){
  $('present').disabled=false;
  $('save').disabled=true;
  dirty=wifiDirty=false;
- message();changeView(view);stats(data);paint();
+ message();lastPhotos='';frame.removeAttribute('src');stats(data);changeView(view);
 }
 function encode(file){
  return new Promise((resolve,reject)=>{
@@ -269,8 +383,10 @@ $('save').onclick=async()=>{
    event[key]=key==='seconds'?Number(input.value):input.value.trim();
  }
  const design={accent,background,font:$('font').value,frameShade:Number($('shade').value),motion:$('motion').checked};
+ if(image||background)Object.assign(design,{opening,backdrop});
+ if(placement)design.placement=placement;
  const command={action:'save',event,design};
- if(wifiDirty)command.wifi={ssid:$('ssid').value,password:$('password').value,security:$('security').value,hidden:$('hiddenNetwork').checked};
+ if(wifiDirty)command.wifi=wifiFrom?{from:wifiFrom}:{ssid:$('ssid').value,password:$('password').value,security:$('security').value,hidden:$('hiddenNetwork').checked};
  if(image){try{command.image=await encode(image)}catch{message('Could not read this file. Choose it again.');return}}
  await edit(command);
 };

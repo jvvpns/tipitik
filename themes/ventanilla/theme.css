@@ -1,0 +1,25 @@
+@font-face{font-family:Jost;src:url(font.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--page:#0a1730;--text:#fff;--gold:#ffc37a;--on:#0a1730;--lift:#ffc37a;--serif:Jost,"Century Gothic",sans-serif;--sans:Jost,"Century Gothic",sans-serif}
+.display{background:#0a1730}
+#event{left:6vh;top:4.6vh;font-size:2.8vh;font-weight:500;line-height:1.12}
+#eyebrow{left:6vh;top:9vh;font-size:2vh;opacity:.86}
+#headline{left:5.6vh;top:15.6vh;font:400 10vh/.93 var(--serif);text-transform:uppercase;letter-spacing:-.025em;white-space:nowrap}
+#headline .in{padding-left:.62em}
+#headline .accent{font-weight:600;color:var(--lift)}
+#eyebrow{white-space:nowrap}
+.playing #event{-webkit-line-clamp:3}
+#invitation{left:6vh;top:62.4vh;font-size:2.6vh}
+.step{width:23vh}
+.step h3{font-size:2.7vh;font-weight:500;line-height:1.15;margin-top:1.1vh}
+.step span,.step a{font-size:2vh}
+.display #leaf{inset:auto -6vh -10vh auto;height:62vh;width:62vh;filter:blur(.8vh)}
+.phone{background:linear-gradient(#16254a,#0a1730 60%)}
+.phone .hero{background:#0a1730 url(phone.jpg) center bottom/cover}
+.phone .card{padding-top:26px}
+.phone .event{font-weight:500}
+.phone h1{font-size:clamp(42px,14vw,62px);text-transform:uppercase;letter-spacing:-.03em;margin:6px 0 14px}
+.phone button{border-radius:4px}
+#take,#send{background:var(--gold);color:var(--on)}
+#choose{box-shadow:inset 0 0 0 2px var(--lift)}
+.phone small{color:#cfdaf0}
+#message{color:var(--lift)}

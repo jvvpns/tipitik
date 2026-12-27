@@ -1,9 +1,10 @@
 """Run after start.command has compiled .build/media."""
-import concurrent.futures, json, subprocess, tempfile, time, http.client
+import concurrent.futures, json, re, struct, subprocess, tempfile, time, http.client
+import zlib
 from pathlib import Path
 from xml.etree import ElementTree
 from server import wifi_code
-from design import compile_design
+from design import compile_design, contrast, palette, resolve
 import sys, shutil
 port=18176
 def request(path, body=None, status=200, host=None):
@@ -41,16 +42,30 @@ with tempfile.TemporaryDirectory(dir='.build') as directory:
     config = json.loads((first/'event.json').read_text())
     config.update(title='<Test & Guests>',theme='harvest')
     (first/'event.json').write_text(json.dumps(config))
-    for theme in ('capiz','wedding','celebration','harvest','midnight'):
+    for theme in ('ventanilla','telon','tuldok'):
         routes = compile_design(first,theme)
-        assert b'--scene' in routes['/theme.css'][0]
-        if '/theme/art.svg' in routes:
-            ElementTree.fromstring(routes['/theme/art.svg'][0])
+        assert b'--gold' in routes['/theme/theme.css'][0]
+        assert routes['/theme/font.woff2'][0].startswith(b'wOF2')
+        assert all(routes['/theme/'+n][0].startswith(b'\xff\xd8') for n in ('phone.jpg','thumb.jpg'))
+        for name in ('scene.js','art.js'):
+            subprocess.run(['node','--check'],input=routes['/theme/'+name][0],check=True)
+    for script in ('gl.js','stage.js','phone.js','frame/scene.js','frame/art.js','studio/studio.js'):
+        subprocess.run(['node','--check','public/'+script],check=True)
+    # Events saved with a retired theme keep opening.
+    for old in ('capiz','wedding','celebration','harvest','midnight'):
+        assert compile_design(first,old)['/theme/theme.css'] == compile_design(first,resolve(old))['/theme/theme.css']
+    for accent in ('#ffffff','#000000','#777777','#efef00','#19b36b'):
+        for backdrop in ('#ffffff','#000000','#808080','#256746'):
+            values = dict(re.findall('--(\\w+):(#\\w{6})',palette(accent,backdrop)))
+            assert contrast(values['on'],values['gold'])>=4.5 and contrast(values['ink'],'#f7ead0')>=4.5
+            assert contrast(values['text'],backdrop)>=4.5 and contrast(values['lift'],backdrop)>=4.5
     design = json.loads((first/'design.json').read_text())
-    for invalid in [dict(accent='red;'),dict(background='../wifi.json'),dict(frameShade=120),dict(motion='true')]:
+    for invalid in [dict(accent='red;'),dict(background='../wifi.json'),dict(frameShade=120),dict(motion='true'),dict(backdrop='red;'),dict(extra=1),
+                    dict(opening=[0,0,1]),dict(opening=[.5,.5,.9,.2]),dict(opening=[0,0,.01,1]),dict(opening=[0,0,True,1]),
+                    dict(placement=[0,0,.3,1]),dict(placement=[.5,0,.6,1]),dict(placement='left')]:
         (first/'design.json').write_text(json.dumps({**design, **invalid}))
         try:
-            compile_design(first,'capiz')
+            compile_design(first,'ventanilla')
         except SystemExit:
             continue
         raise AssertionError(invalid)
@@ -65,9 +80,14 @@ with tempfile.TemporaryDirectory(dir='.build') as directory:
     assert not wifi_code(dict(ssid='',password='',security='WPA'))
     proc=launch()
     try:
-        css = request('/theme.css')
+        css = request('/theme/theme.css')
         assert all(value in css for value in (b'#abcdef',b'custom style',b'animation:none'))
         assert request('/theme/background') == b'demo-image'
+        assert request('/theme/background',host='192.168.0.8:18176') == b'demo-image'
+        for path in ('/theme/scene.js','/stage.js'):
+            request(path,status=404,host='192.168.0.8:18176')
+        for path in ('/gl.js','/phone.js','/theme/art.js'):
+            assert request(path,host='192.168.0.8:18176')
         request('/assets/demo.png',status=404)
         request('/design.json',status=404)
         request('/photo',b'bad',403)
@@ -75,11 +95,11 @@ with tempfile.TemporaryDirectory(dir='.build') as directory:
         for page in ('/', '/upload'):
             html = request(page)
             assert b'&lt;Test &amp; Guests&gt;' in html and b'{{' not in html
-            assert b'data-theme="harvest"' in html
-            subprocess.run(['node','--check'],input=html.split(b'<script>')[1].split(b'</script>')[0],check=True)
-        for path in ['/','/upload','/style.css']:
+            assert b'data-theme="telon"' in html
+        subprocess.run(['node','--check'],input=html.split(b'<script>')[1].split(b'</script>')[0],check=True)
+        for path in ['/','/upload','/style.css','/stage.js','/theme/scene.js']:
             assert request(path)
-        for path in ['/wifi.svg','/upload.svg','/theme/art.svg']:
+        for path in ['/wifi.svg','/upload.svg']:
             ElementTree.fromstring(request(path))
         for path in ['/wifi.json','/photos','/server.py']:
             request(path,status=404)
@@ -109,15 +129,17 @@ with tempfile.TemporaryDirectory(dir='.build') as directory:
     proc=launch()
     try:
         assert not json.loads(request('/album'))['photos']
-        assert b'data-theme="capiz"' in request('/')
+        assert b'data-theme="ventanilla"' in request('/')
         request('/slides/'+ids[0],status=404)
         request('/theme/background',status=404)
         request('/wifi.svg',status=404)
         request('/photo',sample,403)
-        print('Separate albums, five themes and stale uploads passed')
-        for path in ('/studio','/studio/state','/studio/stats','/studio/view','/studio/studio.js'):
+        print('Separate albums, three themes and stale uploads passed')
+        for path in ('/studio','/studio/state','/studio/stats','/studio/view/telon','/studio/phone/frame','/studio/palette/ff0000/','/studio/pack/tuldok/thumb.jpg','/studio/studio.js'):
             assert request(path)
             request(path,status=404,host='192.168.0.8:18176')
+        for path in ('/studio/view/unknown','/studio/pack/telon/OFL.txt','/studio/palette/red;/'):
+            request(path,status=404)
         request('/studio/edit',b'{}',403,host='192.168.0.8:18176')
         def edit(state,status=200,**changes):
             body = json.dumps(dict(revision=state['revision'],**changes)).encode()
@@ -130,18 +152,40 @@ with tempfile.TemporaryDirectory(dir='.build') as directory:
         firstState = edit(state,action='switch',id='first')
         assert firstState['configured'] and firstState['count']==25
         edit(state,400,action='switch',id='second')
-        fresh = edit(firstState,action='create',title='New & Bright',theme='midnight')
+        fresh = edit(firstState,action='create',title='New & Bright',theme='tuldok')
         assert fresh['count']==0 and not fresh['configured']
+        # Wi-Fi saved with another event can be reused without the password reaching the page.
+        assert [n['id'] for n in fresh['networks']]==['first'] and 'password' not in json.dumps(fresh['networks'])
+        reuse = dict(action='save',event=fresh['event'],design=dict(fresh['design'],placement=[.1,0,.6,1]))
+        for name in ('second','../first','missing',7,None):
+            edit(fresh,400,**dict(reuse,wifi={'from':name}))
+        fresh = edit(fresh,**dict(reuse,wifi={'from':'first'}))
+        assert fresh['configured'] and fresh['wifi']['ssid']=='Test;farm' and not fresh['networks']
+        assert json.loads((root/'events'/fresh['id']/'wifi.json').read_text())['password']=='fake,password'
+        assert request('/wifi.svg') and b'data-placement="[0.1, 0, 0.6, 1]"' in request('/')
         import base64
         changes = dict(action='save',event=dict(fresh['event'],title='Test studio',seconds=9),
             design=dict(fresh['design'],font='book',accent='#efef00'),
             wifi=dict(ssid='Example',security='WPA',password='fake,password',hidden=False))
         edit(fresh,400,**dict(changes,design=dict(changes['design'],font='unknown')))
-        saved = edit(fresh,**changes,image=base64.b64encode(sample).decode())
+        saved = edit(fresh,**changes,image=base64.b64encode(Path('themes/telon/thumb.jpg').read_bytes()).decode())
         assert saved['configured'] and saved['event']['seconds']==9
         assert request('/theme/background').startswith(b'\xff\xd8')
-        assert b'Palatino' in request('/theme.css') and b'Test studio' in request('/')
+        assert b'Palatino' in request('/theme/theme.css') and b'Test studio' in request('/')
         request('/wifi.svg')
+        # Transparent artwork stays transparent, loses its metadata and keeps the chosen window.
+        def part(kind,body):
+            return struct.pack('>I',len(body))+kind+body+struct.pack('>I',zlib.crc32(kind+body))
+        rows = b''.join(b'\0'+b''.join(b'\0\0\0\0' if 8<x<24 and 8<y<24 else b'\x20\x80\x40\xff' for x in range(32)) for y in range(32))
+        artwork = b'\x89PNG\r\n\x1a\n'+part(b'IHDR',struct.pack('>IIBBBBB',32,32,8,6,0,0,0))+part(b'tEXt',b'Comment\0private note')+part(b'IDAT',zlib.compress(rows))+part(b'IEND',b'')
+        framed = dict(changes,design=dict(changes['design'],opening=[.25,.25,.5,.5],backdrop='#208040'))
+        edit(saved,400,**framed,image=base64.b64encode(b'<svg/>').decode())
+        saved = edit(saved,**framed,image=base64.b64encode(artwork).decode())
+        shared = request('/theme/background')
+        assert saved['design']['background'].endswith('.png') and shared[:4]==b'\x89PNG' and shared[25]==6
+        assert b'private note' not in shared
+        assert b'data-opening="[0.25, 0.25, 0.5, 0.5]"' in request('/') and b'#208040' in request('/theme/theme.css')
+        changes['design'] = saved['design']
         changes['wifi']['password']=''
         saved = edit(saved,**changes)
         assert saved['configured']
@@ -149,7 +193,7 @@ with tempfile.TemporaryDirectory(dir='.build') as directory:
         saved = edit(saved,**changes)
         assert not saved['configured']
         request('/wifi.svg',status=404)
-        print('Studio creation, switching, host routes, image, Wi-Fi and draft validation passed')
+        print('Studio creation, switching, host routes, artwork, Wi-Fi and draft validation passed')
     finally:
         proc.terminate()
         proc.wait()

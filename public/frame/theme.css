@@ -1,0 +1,23 @@
+:root{--page:#17191d;--text:#fff;--gold:#ffc37a;--on:#17191d;--serif:system-ui,sans-serif;--sans:system-ui,sans-serif}
+.display{background:var(--page)}
+#art{position:absolute;display:block}
+#art.wash{filter:brightness(.42)}
+#window{position:absolute;background:var(--page)}
+#event{right:3.4vh;width:24vh;font-size:2.9vh;font-weight:700;line-height:1.12;top:50%;transform:translateY(-50%);-webkit-line-clamp:3}
+#eyebrow{font-size:2.3vh}
+#words{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2vh;overflow:hidden}
+#words>*{position:static}
+#headline{font-family:var(--serif);font-weight:800;line-height:1.02;letter-spacing:-.03em}
+#headline .accent{color:var(--lift)}
+#invitation{font-size:2.6vh}
+.step{right:3.4vh;width:24vh}
+#wifi{top:4.4vh}#share{bottom:4.4vh}
+.step h3{font-size:2.7vh;font-weight:700;margin:1vh 0 .2vh;line-height:1.15}
+.step span,.step a{font-size:1.9vh}
+.phone{background:var(--page)}
+.phone .hero{background:url(background) center bottom/contain no-repeat;min-height:150px;margin:20px 20px 0}
+.phone .card{padding-top:22px}
+.phone h1{font:800 clamp(38px,12vw,56px)/1 var(--serif);letter-spacing:-.03em;margin:6px 0 12px}
+.phone button{border-radius:6px}
+#take,#send{background:var(--gold);color:var(--on)}
+#choose{box-shadow:inset 0 0 0 2px currentColor}

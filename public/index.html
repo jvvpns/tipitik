@@ -2,89 +2,22 @@
 <html lang="en" data-theme="{{theme}}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{title}} • Live album</title>
 <link rel="stylesheet" href="/style.css">
-<link rel="stylesheet" href="/theme.css">
-<body class="display">
-<header><span class="caps" id="status">Connecting</span><h1>{{title}}</h1><button id="pause" disabled>Pause</button></header>
-<main id="stage">
-<div class="sky" aria-hidden="true"></div>
-<div id="welcome">
-<div class="caps">✦ &nbsp; {{eyebrow}} &nbsp; ✦</div>
-<strong>{{headline}}<br><i>{{accent}}</i></strong>
-<p>{{invitation}}</p>
-</div>
+<link rel="stylesheet" href="{{base}}/theme.css">
+<body class="display" data-mode="{{mode}}" data-headline="{{headline}}" data-accent="{{accent}}" data-shade="{{frameShade}}" data-motion="{{motion}}" data-frame="{{frame}}" data-opening="{{opening}}" data-placement="{{placement}}" data-backdrop="{{backdrop}}" data-seconds="{{seconds}}" data-session="{{session}}" data-revision="{{revision}}">
+<canvas id="back" aria-hidden="true"></canvas>
+<main id="scene">
+<h1 id="event">{{title}}</h1>
+<p id="eyebrow">{{eyebrow}}</p>
+<h2 id="headline"></h2>
+<p id="invitation">{{invitation}}</p>
+<section class="step" id="wifi"><div id="network" class="code">Ask the host<br>for Wi-Fi</div><h3>1. Join Wi-Fi</h3><span id="ssid">Ask the host for access</span></section>
+<section class="step" id="share"><img class="code" src="/upload.svg" alt="Scan to upload photos"><h3>2. Share photos</h3><a href="/upload" id="link">Open upload page</a></section>
+<div id="photos"></div>
 </main>
-<footer>
-<section><div id="network" class="code">Join Wi-Fi<br>manually</div><div><small>Step 01</small><h2>Join Wi-Fi</h2><span id="ssid">Ask the host for access</span></div></section>
-<section><img class="code" src="/upload.svg" alt="Scan to upload photos"><div><small>Step 02</small><h2>Share photos</h2><a href="/upload" id="link">Open upload page</a></div></section>
-</footer>
-<script>
-const $ = id => document.getElementById(id);
-const sky = document.querySelector('.sky');
-for(let i=0;i<84;i++){
- const star = document.createElement('b');
- star.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*100}%;font-size:${.45+Math.random()*1.6}vh;animation-delay:-${Math.random()*5}s`;
- star.textContent = i%4?'•':'✦';
- sky.append(star);
-}
-for(const [left,drop,size] of [[6,18,12],[15,5,8],[10,39,6],[84,9,10],[93,26,13],[88,42,5]]){
- const ball = document.createElement('div');
- ball.className='ball';
- ball.style.cssText=`left:${left}%;--drop:${drop}vh;--size:${size}vh`;
- sky.append(ball);
-}
-let album=[], fresh=[], cursor=0, current='', due=0, paused=false, ready=false;
-$('pause').onclick=()=>{
- paused=!paused;
- $('pause').textContent=paused?'Resume':'Pause';
- due=0;
-};
-async function advance(){
- let next = fresh.shift();
- if(!next){
-   next=album[cursor++ % album.length];
-   if(next===current && album.length>1) next=album[cursor++ % album.length];
- }
- if(next===current) return;
- const image=new Image();
- image.alt='Event photo';
- image.src='/slides/'+next;
- await image.decode();
- if(paused) {fresh.unshift(next);return}
- const old=$('stage').querySelector('img');
- $('welcome').hidden=true;
- $('stage').classList.add('playing');
- $('stage').append(image);
- if(old) old.remove();
- current=next;
- due=Date.now()+Number('{{seconds}}')*1000;
-}
-async function poll(){
- try {
-   const response=await fetch('/album');
-   const data=await response.json();
-   if(data.session!=='{{session}}' || data.revision!=='{{revision}}'){location.reload();return}
-   if(!ready){
-     $('link').textContent=data.url.replace('http://','');
-     if(data.ssid){
-       $('ssid').textContent=data.ssid;
-       const img=new Image();
-       img.alt='Scan to join Wi-Fi';
-       img.className='code';
-       img.src='/wifi.svg';
-       $('network').replaceWith(img);
-     }
-     ready=true;
-   }
-   if(album.length) fresh.push(...data.photos.slice(album.length));
-   album=data.photos;
-   $('pause').disabled=!album.length;
-   $('status').textContent='● Live · '+album.length+' photo'+(album.length===1?'':'s');
- } catch { $('status').textContent='Reconnecting…' }
- if(!paused && album.length && Date.now()>=due){
-   try{await advance()} catch { $('status').textContent='Photo unavailable' }
- }
- setTimeout(poll,500);
-}
-poll();
-</script>
+<canvas id="front" aria-hidden="true"></canvas>
+<div id="controls"><span id="status" role="status">Connecting…</span><button id="pause" disabled>Pause</button></div>
+<script src="/gl.js"></script>
+<script src="/stage.js"></script>
+<script src="{{base}}/art.js"></script>
+<script src="{{base}}/scene.js"></script>
 </body></html>

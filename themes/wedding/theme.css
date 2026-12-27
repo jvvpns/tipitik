@@ -1,9 +1,0 @@
-:root{
- --cream:#fff9ed;--gold:#f6dcb0;--wine:#263c32;
- --page:linear-gradient(135deg,#394e40,#192f2c);
- --scene:radial-gradient(ellipse at center,#536452,#213c33);
-}
-.sky:after{content:"";background:url(/theme/art.svg) center/100% 100% no-repeat}
-.sky b{display:none}
-#stage{outline:1px solid #f6dcb077;outline-offset:-10px}
-.phone{background:linear-gradient(#213c33b0,#213c33b0),url(/theme/art.svg) center/cover,var(--page)}

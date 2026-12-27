@@ -14,17 +14,29 @@ allowed = set("""
 studio.py docs/studio.jpg public/studio/index.html public/studio/studio.css public/studio/studio.js
 public/studio/font.css public/studio/OFL.txt public/studio/logo.svg
 events.py media.m design.py design.example.json DESIGN.md
-themes/capiz/art.svg themes/capiz/theme.css themes/harvest/art.svg themes/harvest/theme.css
-themes/midnight/theme.css themes/wedding/art.svg themes/wedding/theme.css themes/celebration/theme.css public/index.html public/style.css
+public/gl.js public/stage.js public/phone.js public/frame/art.js public/frame/scene.js public/frame/theme.css public/index.html public/style.css
 public/upload.html qr.js server.py start.command test.py wifi.example.json
 """.split())
+for theme in ('ventanilla','telon','tuldok'):
+    allowed |= {f'themes/{theme}/{name}' for name in ('theme.css','scene.js','art.js','font.woff2','OFL.txt','phone.jpg','thumb.jpg')}
 tracked = set(git('ls-files', '-z').decode().split('\0')) - {''}
 if tracked != allowed:
     raise SystemExit(f'Review unexpected files {sorted(tracked-allowed)} and missing files {sorted(allowed-tracked)}')
 if json.loads(git('show', ':wifi.example.json')) != dict(ssid='',password='',security='WPA',hidden=False):
     raise SystemExit('Reset staged Wi-Fi example to blank defaults.')
-# Only the sample Studio screenshot has been reviewed for public distribution.
-approved = 'e545ebb0336ba4fd007886654fda729c17c8c9024a0520e5384e12d431d0278c'
+# Every binary file is listed with the digest that was reviewed. Any other binary fails the text check.
+approved = {
+    'docs/studio.jpg': '5aff910ee455f0101c86d655f245bfa1efd9bd67b9ec3c5971ff9fe8b1b1db8a',
+    'themes/ventanilla/font.woff2': '7726a5cd6f3c0e876c028ea2a643d45f7aad4b0f164b70966c669f4a4668f4b9',
+    'themes/ventanilla/phone.jpg': '172c7a72dd343d5ff70a0c35a99880e22b22232f634626c2c732ff51b5cbfb1e',
+    'themes/ventanilla/thumb.jpg': 'e922a6e136a53e49a3609a139d9b1684e0dba02dc5d2a7636a31be4e40822275',
+    'themes/telon/font.woff2': '041c675622919a7a380210851ecb00be81458a886441dab13269e1339b492354',
+    'themes/telon/phone.jpg': 'f834353ee5022d2973ae30cee0ce79d9601731baa69e198bb20d31a946a0b9e6',
+    'themes/telon/thumb.jpg': 'd10a22b22abd1bb53752cda120bfea4127ff977e2c80a262b290096d80dd7219',
+    'themes/tuldok/font.woff2': 'e3a28eade21a900c7155a247757f4b2834c07bb7ef07ad7efa55cebaac1e8f5e',
+    'themes/tuldok/phone.jpg': '77cde83b1a0cb8025d342588f95ad9f78236d00701fc7ba22d38ffa45c849269',
+    'themes/tuldok/thumb.jpg': '67d2e7c058040e9bd61d4b175b38845fd449868909e723e8d2e1f7ee9426cae6',
+}
 patterns = [
     r'/(?:Users|home)/[^/\s]+/', r'-----BEGIN [A-Z ]*PRIVATE KEY-----',
     r'github_pat_[A-Za-z0-9_]{30,}', r'gh[pousr]_[A-Za-z0-9]{30,}',
@@ -39,9 +51,9 @@ for row in git('ls-files','--stage','-z').decode().split('\0'):
     if stage != '0' or mode != ('100755' if name == 'start.command' else '100644'):
         raise SystemExit(f'Unexpected mode or unresolved index entry in {name}')
     data = git('cat-file','blob',oid)
-    if name == 'docs/studio.jpg':
-        if hashlib.sha256(data).hexdigest() != approved:
-            raise SystemExit('Review screenshot contents and metadata before updating the approved digest.')
+    if name in approved:
+        if hashlib.sha256(data).hexdigest() != approved[name]:
+            raise SystemExit(f'Review the contents and metadata of {name} before updating its approved digest.')
         continue
     text = data.decode('utf-8')
     if '\0' in text or any(re.search(pattern,text) for pattern in patterns):
@@ -64,4 +76,4 @@ with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parent) as tmp:
     missing = set(runtime) - set(result.stdout.splitlines())
     if missing:
         raise SystemExit(f'Missing staged ignore rules for {sorted(missing)}')
-print(f'{len(tracked)} expected files. Blank Wi-Fi defaults, approved screenshot and staged ignore rules verified.')
+print(f'{len(tracked)} expected files. Blank Wi-Fi defaults, approved binaries and staged ignore rules verified.')

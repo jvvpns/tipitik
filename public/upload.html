@@ -1,65 +1,138 @@
 <!doctype html>
-<html lang="en" data-theme="{{theme}}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en" data-theme="{{theme}}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Share photos • {{title}}</title>
 <link rel="stylesheet" href="/style.css">
-<link rel="stylesheet" href="/theme.css">
-<body class="phone">
+<link rel="stylesheet" href="{{base}}/theme.css">
+<body class="phone" data-motion="{{motion}}">
 <main>
-<div class="caps">{{title}}</div>
-<svg width="154" height="116" viewBox="0 0 154 116" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5">
-<g transform="rotate(-9 77 60)"><path d="M28 43Q28 36 35 36H53L61 25H91L99 36H119Q126 36 126 43V90Q126 97 119 97H35Q28 97 28 90Z" fill="#800523"/><circle cx="77" cy="66" r="24"/><circle cx="77" cy="66" r="18"/><path d="M68 65Q68 57 77 57M105 45H116M37 31H48" stroke-linecap="round"/></g>
-<path fill="currentColor" stroke="none" id="spark" d="M120 1Q120 19 136 19Q120 19 120 37Q120 19 104 19Q120 19 120 1Z"/>
-<use href="#spark" transform="translate(-56 22) scale(.6)"/><use href="#spark" transform="translate(75 79) scale(.55)"/>
-</svg>
-<h1>{{uploadHeading}}</h1>
-<p>{{uploadMessage}}</p>
+<div class="hero" aria-hidden="true"><canvas id="art"></canvas></div>
+<div class="card">
+<p class="event">{{title}}</p>
+<h1><span id="heading">{{uploadHeading}}</span></h1>
+<p class="notice">{{uploadMessage}}</p>
+<div class="actions">
 <input hidden id="camera" type="file" accept="image/*" capture="environment">
 <input hidden id="library" type="file" accept="image/*" multiple>
-<button id="take">Take a photo</button>
-<button id="choose">Choose photos</button>
-<div id="selection" hidden><p id="summary"></p><button id="send">Upload</button></div>
-<p role="status" id="message"></p>
-<small>Up to 30 MB each · Stay on the event Wi-Fi</small>
+<div id="selection" hidden>
+<p id="summary"></p>
+<ul id="thumbs"></ul>
+<button id="send">Upload</button>
+</div>
+<div id="sending" hidden><progress id="progress" value="0" max="1" aria-label="Upload progress"></progress><span id="percent" aria-hidden="true"></span></div>
+<p role="status" id="message" tabindex="-1"></p>
+<div id="add"><p id="more" hidden>Add more</p><button id="take">Take a photo</button><button id="choose">Choose photos</button></div>
+</div>
+<small>Up to 30 MB each. Stay on the event <span style="white-space:nowrap">Wi-Fi</span>.</small>
+</div>
 </main>
 <script>
-const $=id=>document.getElementById(id);
-let files=[];
+const $=id=>document.getElementById(id),LIMIT=30*1024**2,SHOWN=9;
+const plural=n=>n+(n===1?' photo':' photos');
+let items=[],all=false,sending=false,drawing=Promise.resolve();
+const more=document.createElement('li');more.innerHTML='<button class="rest"></button>';
+more.firstChild.onclick=()=>{const next=items[SHOWN-1];all=true;update();next.remove.focus()};
+
+function item(file){
+ const el=document.createElement('li'),remove=document.createElement('button'),it={file,el,remove};
+ remove.className='remove';
+ remove.onclick=()=>{
+   const i=items.indexOf(it);items.splice(i,1);
+   $('message').textContent='';update();
+   (items[Math.min(i,items.length-1)]?.remove||$('choose')).focus();
+ };
+ el.append(remove);
+ // One small copy at a time, so a phone never holds many full-size photos in memory.
+ drawing=drawing.then(()=>new Promise(done=>{
+   if(!items.includes(it))return done();
+   const url=URL.createObjectURL(file),img=new Image();
+   const end=()=>{URL.revokeObjectURL(url);done()};
+   img.onload=()=>{
+     const c=document.createElement('canvas'),k=Math.min(1,560/Math.max(img.naturalWidth,img.naturalHeight));
+     c.width=Math.max(1,img.naturalWidth*k);c.height=Math.max(1,img.naturalHeight*k);
+     c.getContext('2d').drawImage(img,0,0,c.width,c.height);el.prepend(c);end();
+   };
+   img.onerror=()=>{el.classList.add('blank');end()};
+   img.src=url;
+ }));
+ return it;
+}
 function update(){
- $('selection').hidden=!files.length;
- $('summary').textContent=files.length===1?files[0].name:files.length+' photos selected';
- $('send').textContent='Upload '+files.length+(files.length===1?' photo':' photos');
+ const n=items.length,cut=!all&&n>SHOWN;
+ more.firstChild.textContent='+'+(n-SHOWN+1);
+ more.firstChild.setAttribute('aria-label','Show '+(n-SHOWN+1)+' more photos');
+ const tiles=(cut?items.slice(0,SHOWN-1):items).map(i=>i.el);if(cut)tiles.push(more);
+ $('thumbs').replaceChildren(...tiles);
+ $('thumbs').dataset.count=n;
+ items.forEach((it,i)=>it.remove.setAttribute('aria-label','Remove photo '+(i+1)));
+ document.body.classList.toggle('busy',!!n);
+ $('selection').hidden=$('more').hidden=!n;
+ const failed=n&&items.every(i=>i.el.classList.contains('failed'));
+ $('summary').textContent=plural(n)+(failed?' not sent yet':' ready to share');
+ $('send').textContent=(failed?'Retry ':'Upload ')+plural(n);
 }
 for(const [button,input] of [['take','camera'],['choose','library']]){
  $(button).onclick=()=>$(input).click();
  $(input).onchange=()=>{
-   if(!$(input).files.length)return;
-   files=Array.from($(input).files);
+   const picked=Array.from($(input).files);
    $(input).value='';
-   $('message').textContent='';
-   update();
+   if(!picked.length||sending)return;
+   if(!items.length)all=false;
+   const same=(a,b)=>a.name===b.name&&a.size===b.size&&a.lastModified===b.lastModified;
+   let twice=0;
+   for(const file of picked)if(items.some(i=>same(i.file,file)))twice++;else items.push(item(file));
+   $('message').textContent=twice?plural(twice)+' already added.':'';
+   update();$('send').focus({preventScroll:true});
  };
 }
+function send(file,moved){
+ return new Promise((done,fail)=>{
+   const r=new XMLHttpRequest();let timer;
+   // A slow photo may take as long as it needs. Give up only after a minute without movement.
+   const alive=()=>{clearTimeout(timer);timer=setTimeout(()=>r.abort(),60000)};
+   r.open('POST','/photo');r.setRequestHeader('X-Event','{{session}}');
+   r.upload.onprogress=e=>{alive();moved(e.loaded)};
+   r.onload=()=>{
+     if(r.status===403)fail(Error('The event restarted. Scan the upload code again.'));
+     else if(r.status===422)fail(Error('Try JPEG, PNG or HEIC.'));
+     else if(r.status<200||r.status>299)fail(Error('Please retry or ask the host.'));
+     else done();
+   };
+   r.onerror=r.onabort=()=>fail(Error('Check Wi-Fi and retry.'));
+   r.onloadend=()=>clearTimeout(timer);
+   alive();r.send(file);
+ });
+}
 $('send').onclick=async()=>{
- const buttons=document.querySelectorAll('button');
- buttons.forEach(b=>b.disabled=true);
- const failed=[],errors=new Set();
- for(const [i,file] of files.entries()){
-   $('message').textContent=`Sending ${i+1} of ${files.length}… Keep this page open.`;
+ if(sending||!items.length)return;
+ // Hold the height so nothing jumps when the buttons give way to the progress bar.
+ const box=document.querySelector('.actions');box.style.minHeight=box.offsetHeight+'px';
+ sending=true;document.body.classList.add('sending');$('summary').textContent='Sharing '+plural(items.length);
+ const total=items.reduce((n,i)=>n+i.file.size,0)||1,errors=new Set();let before=0,sent=0;
+ const show=(it,bytes)=>{
+   const part=Math.min(bytes,it.file.size),share=Math.min(1,(before+part)/total);
+   it.el.style.setProperty('--left',100-100*part/(it.file.size||1)+'%');
+   $('progress').value=share;$('percent').textContent=Math.floor(share*100)+'%';
+ };
+ $('sending').hidden=false;
+ for(const it of items){it.el.classList.remove('failed');it.el.classList.add('waiting');it.el.style.setProperty('--left','100%')}
+ for(const [i,it] of items.entries()){
+   show(it,0);
+   $('message').textContent=`Sending ${i+1} of ${items.length}. Keep this page open.`;
+   if(!i)$('message').focus({preventScroll:true});
    try{
-     if(file.size>30*1024**2) throw Error('Choose files under 30 MB.');
-     const result=await fetch('/photo',{method:'POST',headers:{'X-Event':'{{session}}'},body:file,signal:AbortSignal.timeout(120000)});
-     if(result.status===403) throw Error('The event restarted. Scan the upload code again.');
-     if(!result.ok) throw Error(result.status===422?'Try JPEG, PNG or HEIC.':'Please retry or ask the host.');
-   }catch(e){
-     failed.push(file);
-     errors.add(e.name==='Error'?e.message:'Check Wi-Fi and retry.');
-   }
+     if(it.file.size>LIMIT)throw Error('Choose files under 30 MB.');
+     await send(it.file,bytes=>show(it,bytes));
+     it.el.classList.add('sent');sent++;
+   }catch(e){it.el.classList.add('failed');errors.add(e.message)}
+   show(it,it.file.size);before+=it.file.size;it.el.classList.remove('waiting');
  }
- const sent=files.length-failed.length;
- files=failed;
+ items=items.filter(i=>i.el.classList.contains('failed'));
+ sending=false;document.body.classList.remove('sending');$('sending').hidden=true;box.style.minHeight='';
  update();
- $('message').textContent=failed.length?`${sent} sent. ${failed.length} still selected. ${[...errors].join(' ')}`:'Thank you! Your '+(sent===1?'photo is':'photos are')+' in the slideshow.';
- buttons.forEach(b=>b.disabled=false);
+ $('message').textContent=items.length?`${sent?sent+' sent, ':''}${items.length} not sent yet. ${[...errors].join(' ')}`:'Thank you! '+(sent===1?'Your photo is':'Your '+sent+' photos are')+' on the way to the big screen.';
 };
 </script>
+<script src="/gl.js"></script>
+<script src="{{base}}/art.js"></script>
+<script src="/phone.js"></script>
 </body></html>

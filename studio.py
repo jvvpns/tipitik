@@ -7,7 +7,7 @@ import subprocess
 import uuid
 from pathlib import Path
 
-from design import compile_design
+from design import compile_design, resolve
 from events import validate
 
 
@@ -43,7 +43,7 @@ class Studio:
         if self.active.is_file():
             self.switch(self.active.read_text().strip())
         else:
-            self.create('The Summer Social',sample or 'capiz')
+            self.create('The Summer Social',resolve(sample or 'ventanilla'))
 
     def switch(self, name):
         if not isinstance(name,str) or not re.fullmatch('[a-z0-9][a-z0-9-]{0,63}',name):
@@ -52,6 +52,7 @@ class Studio:
         if not d.is_dir() or d.is_symlink() or not (d/'event.json').is_file():
             raise ValueError('Event unavailable')
         event = validate(value(d,'event'))
+        event['theme'] = resolve(event['theme'])
         design = value(d,'design')
         routes = compile_design(d,event['theme'],design)
         wifi = value(d,'wifi')
@@ -101,7 +102,21 @@ class Studio:
         override = style.read_text() if style.is_file() and not style.is_symlink() else ''
         return dict(self.stats(),override=override,id=self.directory.name,events=choices,event=self.event,
                     design=self.design,themes=self.themes,local=self.local,sample=self.sample,
-                    configured=bool(self.wifi_svg),wifi={k:self.wifi.get(k) for k in ('ssid','security','hidden')})
+                    configured=bool(self.wifi_svg),networks=self.networks(),wifi={k:self.wifi.get(k) for k in ('ssid','security','hidden')})
+
+    def networks(self):
+        """Wi-Fi saved with other events, newest first. Passwords stay in the event folders."""
+        found = {}
+        files = [p for p in self.events.glob('*/wifi.json') if not p.is_symlink() and not p.parent.is_symlink()]
+        for path in sorted(files,key=lambda p:p.stat().st_mtime,reverse=True):
+            try:
+                wifi, title = read(path), read(path.with_name('event.json'))['title']
+                name = wifi['ssid']
+                if path.parent!=self.directory and name and name!=self.wifi['ssid'] and (wifi['password'] or wifi['security']=='nopass'):
+                    found.setdefault(name,dict(id=path.parent.name,title=title,ssid=name))
+            except (ValueError,KeyError,OSError,TypeError):
+                continue
+        return list(found.values())[:4]
 
     def change(self, data):
         if data.get('revision') != self.revision:
@@ -121,7 +136,13 @@ class Studio:
         if not isinstance(design,dict):
             raise ValueError('Invalid styling')
         wifi = dict(self.wifi)
-        if 'wifi' in data:
+        if 'wifi' in data and 'from' in data['wifi']:
+            name = data['wifi']['from']
+            if name not in [n['id'] for n in self.networks()]:
+                raise ValueError('That saved Wi-Fi is no longer available. Enter the details instead.')
+            saved = read(self.events/name/'wifi.json')
+            wifi = dict({key:saved[key] for key in ('ssid','password','security')},hidden=bool(saved.get('hidden')))
+        elif 'wifi' in data:
             w = data['wifi']
             ssid, password = w['ssid'],w['password']
             if not isinstance(ssid,str) or not isinstance(password,str) or len(ssid.encode())>32 or len(password)>64:
@@ -139,12 +160,13 @@ class Studio:
             raw = base64.b64decode(data['image'],validate=True)
             if len(raw)>8*1024**2:
                 raise ValueError('Choose an image up to 8 MiB.')
-            result = subprocess.check_output(['.build/media'],input=raw,timeout=30)
-            jpeg = result.split(b'\n',1)[1]
-            if len(jpeg)>8*1024**2:
-                raise ValueError('Choose a smaller background.')
-            design['background'] = uuid.uuid4().hex+'.jpg'
-            (d/'assets'/design['background']).write_bytes(jpeg)
+            # Re-encoding drops metadata. Artwork with a see-through window stays PNG.
+            result = subprocess.check_output(['.build/media','artwork'],input=raw,timeout=30)
+            kind, artwork = result.split(b'\n',1)
+            if len(artwork)>8*1024**2:
+                raise ValueError('Choose a smaller or simpler image.')
+            design['background'] = uuid.uuid4().hex+'.'+kind.decode()
+            (d/'assets'/design['background']).write_bytes(artwork)
         elif design.get('background') not in ('',self.design['background']):
             raise ValueError('Choose a background file.')
         routes = compile_design(d,event['theme'],design)

@@ -1,0 +1,43 @@
+@font-face{font-family:Anybody;src:url(font.woff2) format("woff2");font-weight:100 900;font-stretch:50% 150%;font-display:swap}
+:root{--page:#3d0209;--text:#7c0712;--gold:#7c0712;--on:#fff7e6;--ink:#7c0712;--paper:#f7ead0;--serif:Anybody,Impact,sans-serif;--sans:Anybody,"Arial Narrow",sans-serif}
+.display{background:var(--page) url(phone.jpg) center/cover;color:var(--ink)}
+.paper{position:absolute;inset:0;background:var(--paper);--r:1.5vh;--g:4.4vh;
+ -webkit-mask:radial-gradient(circle at 0 50%,#0000 calc(var(--r) - .5px),#000 var(--r)) 0 0/51% var(--g) repeat-y,radial-gradient(circle at 100% 50%,#0000 calc(var(--r) - .5px),#000 var(--r)) 100% 0/51% var(--g) repeat-y;
+ mask:radial-gradient(circle at 0 50%,#0000 calc(var(--r) - .5px),#000 var(--r)) 0 0/51% var(--g) repeat-y,radial-gradient(circle at 100% 50%,#0000 calc(var(--r) - .5px),#000 var(--r)) 100% 0/51% var(--g) repeat-y}
+#ticket{position:absolute;transform:rotate(-3.2deg);filter:drop-shadow(0 1.6vh 2.4vh #1d0004aa) drop-shadow(0 .3vh .3vh #1d000488)}
+#ticket.play{transform:none}
+.rule{position:absolute;left:3.6vh;top:2.4vh;bottom:2.4vh;right:33.9vh;border:.28vh solid}
+.fields{position:absolute;left:3.6vh;right:33.9vh;top:2.4vh;height:10vh;display:flex;border:.28vh solid}
+.fields div{display:flex;flex-direction:column;justify-content:center;padding:0 2.2vh}
+.fields .name{flex:1;min-width:0;border-right:.28vh solid}
+#eyebrow,.fields small,#number{position:static;font-size:1.8vh;font-weight:600;font-stretch:90%;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#event,.fields b{position:static;display:block;font-size:3.9vh;font-weight:800;font-stretch:62%;line-height:1.1;white-space:nowrap;text-overflow:ellipsis}
+#headline{left:5.6vh;right:36vh;top:15vh;bottom:12.4vh;display:flex;flex-direction:column;justify-content:center;gap:2.6vh}
+.ln{display:block;width:100%;overflow:visible}
+.ln text{font-family:var(--serif);fill:currentColor}
+#invitation{left:3.6vh;right:33.9vh;bottom:2.4vh;height:8.6vh;border:.28vh solid;display:flex;align-items:center;justify-content:center;font-size:3vh;font-weight:600;font-stretch:85%}
+.tear{position:absolute;right:31.5vh;top:2.6vh;bottom:2.6vh;border-left:.42vh dashed}
+.step{right:3.9vh;width:24vh}
+#wifi{top:4.6vh}#share{bottom:4.6vh}
+.step h3{font-size:3vh;font-weight:800;font-stretch:66%;line-height:1;margin:1vh 0 .3vh}
+.step span,.step a{font-size:1.85vh;font-weight:600;font-stretch:88%}
+#stub{position:absolute;right:3.9vh;width:24vh;top:50%;transform:translateY(-50%);display:none}
+#stub span{font-size:3.8vh;font-weight:900;font-stretch:62%;line-height:1.12;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:anywhere;margin-bottom:.6vh}
+.play #stub{display:block}
+.play .rule,.play .fields,.play #headline,.play #invitation{display:none}
+.phone{background:var(--page) url(phone.jpg) center/cover fixed}
+.phone{--top:clamp(26px,100dvh - 700px,120px)}
+.phone main{position:relative;padding:var(--top) 20px 26px}
+.phone main:before{content:"";position:absolute;inset:var(--top) 20px 26px;background:var(--paper);-webkit-mask:radial-gradient(circle at 0 50%,#0000 8.5px,#000 9px) 0 0/51% 27px repeat-y,radial-gradient(circle at 100% 50%,#0000 8.5px,#000 9px) 100% 0/51% 27px repeat-y;mask:radial-gradient(circle at 0 50%,#0000 8.5px,#000 9px) 0 0/51% 27px repeat-y,radial-gradient(circle at 100% 50%,#0000 8.5px,#000 9px) 100% 0/51% 27px repeat-y}
+.phone .hero{position:fixed;inset:0;z-index:-1}
+.phone{position:relative;z-index:0}
+.phone .card{position:relative;flex:1;display:flex;flex-direction:column;margin:16px 24px;padding:0 16px 16px;border:2px solid var(--ink);color:var(--ink)}
+.phone .event{font-weight:800;font-stretch:62%;font-size:20px;margin:0 -16px;padding:12px 16px;border-bottom:2px solid}
+.phone h1{flex:1;display:flex;flex-direction:column;justify-content:center;font-size:clamp(50px,19.5vw,96px);font-weight:900;font-stretch:58%;text-transform:uppercase;line-height:.9;letter-spacing:-.01em;padding:16px 0}
+.phone .notice{font-weight:500;font-stretch:88%}
+.phone .actions{border-top:2px dashed;margin:14px -16px 0;padding:4px 16px 0}
+.phone button{font-weight:800;font-stretch:78%;font-size:20px}
+#take,#send{background:var(--gold);color:var(--on)}
+#choose{box-shadow:inset 0 0 0 2px var(--ink)}
+.phone small{font-stretch:88%}
+.phone.busy h1{flex:none;padding:14px 0 8px}

@@ -1,8 +1,0 @@
-:root{
- --cream:#fff7e2;--gold:#ffd294;--wine:#122e33;
- --page:radial-gradient(ellipse at top,#245052,#102d34 72%);
- --scene:radial-gradient(ellipse at 50% 110%,#b54a35,transparent 65%),linear-gradient(#12262f,#5d3536 70%,#e28a4e);
-}
-.sky:after{content:"";background:url(/theme/art.svg) center/100% 100% no-repeat}
-#welcome{margin-bottom:5vh}
-.phone{background:linear-gradient(#102d34ef,#102d34cf),url(/theme/art.svg) left/auto 100% no-repeat,var(--page)}

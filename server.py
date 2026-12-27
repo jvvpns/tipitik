@@ -1,4 +1,5 @@
 from studio import Studio
+from design import PACK, palette
 from html import escape as html_escape
 import tempfile, argparse, ipaddress, json, re, subprocess, threading, time, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -9,8 +10,14 @@ slots = threading.BoundedSemaphore(3)
 lock = threading.Lock()
 
 
-def render(page):
-    event = dict(studio.event, session=studio.session, revision=studio.revision)
+def render(page, preview=''):
+    """Fill a page. A preview names the theme pack to load in place of the saved one."""
+    design = studio.design
+    event = dict(studio.event, session=studio.session, revision=studio.revision,
+                 base='/studio/pack/'+preview if preview else '/theme', mode='preview' if preview else 'live',
+                 frameShade=design['frameShade'], motion=json.dumps(design['motion']),
+                 frame='/theme/background' if design['background'] else '',
+                 opening=json.dumps(design.get('opening')), placement=json.dumps(design.get('placement')), backdrop=design.get('backdrop',''))
     template = Path('public',page).read_text()
     return re.sub(r'{{(\w+)}}', lambda match: html_escape(str(event[match[1]])), template).encode()
 
@@ -37,7 +44,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Length',str(len(data)))
         self.send_header('Cache-Control','private, max-age=86400' if mime=='image/jpeg' and self.path.startswith('/slides/') else 'no-store')
         self.send_header('X-Content-Type-Options','nosniff')
-        frame = "'self'" if self.local() and self.path.split('?')[0] in ('/','/upload','/studio/view') else "'none'"
+        frame = "'self'" if self.local() and re.fullmatch(r'/|/upload|/studio/(view|phone)/[a-z0-9-]+',self.path.split('?')[0]) else "'none'"
         self.send_header('Content-Security-Policy', "default-src 'self'; img-src 'self' blob: data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors " + frame)
         self.end_headers()
         self.wfile.write(data)
@@ -56,14 +63,20 @@ class Handler(BaseHTTPRequestHandler):
     def resource(self, path):
         if path=='/upload' or (path=='/' and not self.local()):
             return render('upload.html'),'text/html; charset=utf-8'
+        if path=='/theme/scene.js' and not self.local():
+            return
         if path in studio.routes:
             return studio.routes[path]
         if path=='/style.css':
             return Path('public/style.css').read_bytes(),'text/css'
+        if path in ('/gl.js','/phone.js'):
+            return Path('public'+path).read_bytes(),PACK['art.js']
         if not self.local():
             return
         if path=='/':
             return render('index.html'),'text/html; charset=utf-8'
+        if path=='/stage.js':
+            return Path('public/stage.js').read_bytes(),PACK['scene.js']
         if path=='/album':
             data = dict(session=studio.session,revision=studio.revision,photos=studio.album,
                         url=url,ssid=studio.wifi['ssid'] if studio.wifi_svg else '')
@@ -79,18 +92,22 @@ class Handler(BaseHTTPRequestHandler):
         if path in ('/studio/state','/studio/stats'):
             data = dict(studio.info(),url=url) if path.endswith('state') else studio.stats()
             return json.dumps(data).encode(),'application/json'
-        if path=='/studio/view':
-            page = render('index.html').split(b'let album=')[0]+b'</script></body></html>'
-            return page,'text/html; charset=utf-8'
+        if re.fullmatch(r'/studio/(view|phone)/[a-z0-9-]+',path):
+            _, _, view, theme = path.split('/')
+            if theme=='frame' or theme in studio.themes:
+                return render('index.html' if view=='view' else 'upload.html',theme),'text/html; charset=utf-8'
+        if re.fullmatch(r'/studio/palette/([0-9a-fA-F]{6})?/([0-9a-fA-F]{6})?',path):
+            colors = ['#'+c if c else '' for c in path.split('/')[3:]]
+            return palette(*colors).encode(),'text/css'
         if path in ('/studio/font.css','/studio/studio.css','/studio/studio.js','/studio/logo.svg'):
             mime = {'css':'text/css','js':'text/javascript','svg':'image/svg+xml'}[path.split('.')[-1]]
             return Path('public'+path).read_bytes(),mime
         if path.startswith('/studio/pack/'):
             parts = path.split('/')
-            if len(parts)==5 and parts[3] in studio.themes and parts[4] in ('theme.css','art.svg'):
-                file = Path('themes',parts[3],parts[4])
+            if len(parts)==5 and parts[4] in PACK and (parts[3]=='frame' or parts[3] in studio.themes):
+                file = Path('public/frame' if parts[3]=='frame' else 'themes/'+parts[3],parts[4])
                 if file.is_file():
-                    return file.read_bytes(),('text/css' if file.suffix=='.css' else 'image/svg+xml')
+                    return file.read_bytes(),PACK[parts[4]]
 
     def edit(self):
         if not self.local() or self.headers.get('X-Studio')!='edit':

@@ -20,6 +20,8 @@ slides/
 /skills-lock.json
 /.taste-skill/
 !/docs/studio.jpg
+!/themes/*/phone.jpg
+!/themes/*/thumb.jpg
 
 # Local exports and additional camera formats
 /dist/
