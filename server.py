@@ -4,7 +4,7 @@ from photo import PORTABLE, convert
 from io import BytesIO
 import sys
 from html import escape as html_escape
-import tempfile, argparse, ipaddress, json, re, subprocess, threading, time, uuid
+import tempfile, argparse, ipaddress, json, re, subprocess, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -158,7 +158,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_error(400)
             ext, jpeg = convert(raw)
             with lock:
-                key = f'{time.time_ns()}-{uuid.uuid4().hex}'
+                key = studio.next_key()
                 original = photos/(key+'.'+ext.decode())
                 temp = slides/(key+'.tmp')
                 original.write_bytes(raw)

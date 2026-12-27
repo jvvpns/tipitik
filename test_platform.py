@@ -13,6 +13,14 @@ import server
 
 
 class Platform(TestCase):
+    def test_order_on_coarse_clock(self):
+        studio = object.__new__(server.Studio)
+        studio.album = []
+        with mock.patch('studio.time.time_ns',side_effect=[1000,1000,999]):
+            for _ in range(3):
+                studio.album.append(studio.next_key()+'.jpg')
+        self.assertEqual([p.split('-')[0] for p in studio.album],['1000','1001','1002'])
+
     def test_profile(self):
         with mock.patch.object(host, 'WINDOWS', True), mock.patch.dict(os.environ, LOCALAPPDATA='Test ľocal'):
             self.assertEqual(host.data_root(), Path('Test ľocal')/'Tipitik')

@@ -4,6 +4,7 @@ import json
 import re
 import shutil
 import uuid
+import time
 from pathlib import Path
 
 from design import compile_design
@@ -86,6 +87,13 @@ class Studio:
             put(d/(key+'.json'),json.dumps(data,indent=2)+'\n')
         put(d/'theme.css','/* Event styling shared with guests. */\n')
         self.switch(name)
+
+    def next_key(self):
+        # Called under the upload lock. Preserve completion order when multiple
+        # conversions finish on one clock tick, even across restarts.
+        previous = int(self.album[-1].split('-',1)[0]) if self.album else 0
+        stamp = max(time.time_ns(), previous + 1)
+        return f'{stamp}-{uuid.uuid4().hex}'
 
     def stats(self):
         return dict(revision=self.revision, count=len(self.album), uploading=self.busy,
