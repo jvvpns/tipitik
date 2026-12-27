@@ -60,10 +60,14 @@ with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parent) as tmp:
     root = Path(tmp)
     subprocess.run(['git','init','--quiet','--template=',str(root)],check=True)
     (root/'.gitignore').write_bytes(git('show',':.gitignore'))
-    result = subprocess.run(['git','-c','core.excludesFile=/dev/null','check-ignore',
-                             '--no-index','--stdin'],cwd=root,text=True,
-                            input='\n'.join(runtime)+'\n',capture_output=True)
-    missing = set(runtime) - set(result.stdout.splitlines())
+    empty = root / 'empty.ignore'
+    empty.touch()
+    result = subprocess.run(['git','-c','core.excludesFile='+empty.as_posix(),'check-ignore',
+                             '--no-index','--stdin','-z'],cwd=root,
+                            input=('\0'.join(runtime)+'\0').encode(),capture_output=True)
+    if result.returncode not in (0,1):
+        raise SystemExit(result.stderr.decode(errors='replace'))
+    missing = set(runtime) - set(result.stdout.decode().split('\0'))
     if missing:
         raise SystemExit(f'Missing staged ignore rules for {sorted(missing)}')
 print(f'{len(tracked)} expected files. Blank Wi-Fi defaults, approved screenshot and staged ignore rules verified.')
