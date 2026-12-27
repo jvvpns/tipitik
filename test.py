@@ -26,8 +26,12 @@ def launch():
     exe = os.environ.get('TIPITIK_TEST_EXE')
     command = [str(Path(exe).resolve())] if exe else [sys.executable,'-B','launcher.py']
     proc=subprocess.Popen(command + ['--ip','127.0.0.1','--port',str(port),'--no-browser'],
-                          cwd=root,stdout=subprocess.PIPE,stderr=subprocess.PIPE,env=env)
-    assert proc.stdout.readline(), proc.stderr.read().decode()
+                          cwd=root,stdout=subprocess.PIPE,stderr=None,env=env)
+    line = proc.stdout.readline()
+    if not line.startswith(b'Studio http://'):
+        proc.terminate()
+        proc.wait()
+        raise RuntimeError(f'Startup failed: {line!r}')
     return proc
 
 with tempfile.TemporaryDirectory(dir='.build') as directory:

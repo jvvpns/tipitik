@@ -41,6 +41,12 @@ def wifi_code(config):
 
 class Handler(BaseHTTPRequestHandler):
     timeout = 60
+
+    def log_request(self, code='-', size='-'):
+        # Frequent album polls must not scroll the Windows control prompt away.
+        if not WINDOWS or str(code).startswith('5'):
+            super().log_request(code, size)
+
     def reply(self, data, mime='text/plain', status=200):
         self.send_response(status)
         self.send_header('Content-Type',mime)
