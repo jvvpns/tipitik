@@ -4,46 +4,104 @@
 
 **Tipon. Pitik. Handumanan.**
 
-Turn a Mac and a monitor into a shared event album. Guests join Wi-Fi, scan the upload code and contribute photos from their phones. The host can personalize the welcome screen, preview the guest experience and present a looping slideshow. Photos stay on the host Mac.
+Put everyone's photos on the big screen while the party is still going. Guests scan a code, pick their photos and see them appear seconds later. No app to install, no accounts and no cloud. Tipitik runs on your Mac over the event Wi-Fi, and the photos stay there.
 
 ![Tipitik Studio with the Ventanilla theme, its editor and a temporary example event](docs/studio.jpg)
 
+## What you get
+
+- **Three living themes.** The artwork moves gently on the welcome screen, around the slideshow and on guests' phones.
+- **Your own frame.** Upload a design from Canva or any editor. Choose where photos and QR codes go.
+- **A simple page for guests.** They can take or choose several photos, remove any, and watch each one send.
+- **Whole photos, always.** Nothing is cropped on the big screen or covered by a design.
+- **A studio for the host.** Preview the welcome screen, slideshow and phone page before you present.
+- **Photos stay local.** Studio and the album open only on the host Mac, and it works without internet. See [Privacy](#privacy).
+
+## Themes
+
+### Ventanilla
+
+A party glimpsed through a capiz window at night. The window slides open for the first photo.
+
+<p><img src="docs/ventanilla.jpg" height="300" alt="Ventanilla welcome screen, silhouettes behind lit capiz panes"> <img src="docs/ventanilla-phone.jpg" height="300" alt="Ventanilla upload page with four sample photos chosen"></p>
+
+### Telon
+
+A ticket resting on rippling checked cloth.
+
+<p><img src="docs/telon.jpg" height="300" alt="Telon welcome screen, a cream ticket on red checked cloth"> <img src="docs/telon-phone.jpg" height="300" alt="Telon upload page with four sample photos chosen"></p>
+
+### Tuldok
+
+Living dots in bold blue, white and pink.
+
+<p><img src="docs/tuldok.jpg" height="300" alt="Tuldok welcome screen, a halftone shell on bright blue"> <img src="docs/tuldok-phone.jpg" height="300" alt="Tuldok upload page with four sample photos chosen"></p>
+
+Change the typeface, accent color, wording and photo position of any theme. Motion can be turned off, and it respects the reduced motion setting on each device.
+
 ## Requirements
 
-Use a Mac with Python 3.9+, Apple command line tools including clang, and Node with npm on PATH. The QR helper uses npm’s bundled qrcode-terminal/vendor/QRCode. Run `./start.command test` first to check compatibility. The launcher does not install anything. Phones need a recent browser.
+- A Mac with Python 3.9 or later
+- Apple command line tools, including clang
+- Node with npm on PATH. The QR helper uses npm's bundled qrcode-terminal/vendor/QRCode
+- Phones with a recent browser, on the same Wi-Fi as the Mac
 
-## Try the studio
+The launcher does not install anything. Run `./start.command test` first to check compatibility.
 
-On macOS, open Terminal in this folder and run
+## Try it
+
+Open Terminal in this folder and run
 
 ```sh
 ./start.command --preview ventanilla --port 8181
 ```
 
-Open [Studio on this Mac](http://127.0.0.1:8181/studio). Try switching designs and creating an event. Use the Wi-Fi tab's upload link on the same Mac to try a photo. The preview is temporary and loopback-only. Control–C discards preview events and photos. Existing albums stay untouched.
+Then open [Studio on this Mac](http://127.0.0.1:8181/studio). Switch themes, create an event and use the upload link in the Wi-Fi tab to try a photo. The preview works only on this Mac. Control–C discards its events and photos. Existing albums stay untouched.
 
 ## Host an event
 
-1. Connect the Mac to the event Wi-Fi. Double-click **start.command** or run `./start.command` in Terminal. Keep Terminal open. If port 8080 is in use, run `./start.command --port 8081` and follow the printed Studio link.
-2. Open [Tipitik Studio](http://127.0.0.1:8080/studio) on the Mac. The first launch creates a persistent starter event. Select **New event** to start a fresh album, or choose an existing event from the title menu.
-3. Choose a theme in **Design**. Adjust the typeface, accent, motion and the dimming around photos. **Your own frame** accepts a PNG, JPG or WebP up to 8 MiB. See [Use your own frame](#use-your-own-frame). **Photo position** moves or resizes the space for photos. Drag the outline on the Slideshow preview, or use arrow keys and Shift with arrow keys. Use **Details** to change the invitation, phone copy and slide duration.
-4. In **Wi-Fi**, enter the network name and password locally. No credentials are retrieved from the system. The password field stays blank after saving. Leave it blank to keep the existing password for the same network. For later events choose a network under **Use saved Wi-Fi** and save. The password is copied between event folders on this Mac and never shown. Anyone who photographs the QR can recover the credentials.
-5. Use **Welcome**, **Slideshow** and **Phone** to review the draft. The slideshow preview shows the latest photo and saved QR settings. **Save changes** updates the live display. Refresh an already open guest page to see new wording or styling.
-6. Move the browser to the monitor and choose **Present**. Press Escape or use Exit presentation to return. For separate displays, keep Studio on the laptop and open [the live album](http://127.0.0.1:8080/) in a second window on the monitor. Use Control–Command–F for browser fullscreen.
-7. **Event activity** shows total photos, current upload requests, available storage and the six latest photos. Finish active uploads before switching events. Guests should rescan after a switch or restart. Press Control–C in Terminal to stop.
+1. **Start.** Connect the Mac to the event Wi-Fi. Double-click **start.command** or run `./start.command`, and keep Terminal open. If port 8080 is busy, run `./start.command --port 8081` and follow the printed link.
+2. **Create the event.** Open [Tipitik Studio](http://127.0.0.1:8080/studio) and select **New event**. Existing events are in the title menu.
+3. **Design it.** Choose a theme or [your own frame](#use-your-own-frame). Set the wording and slide duration in **Details**.
+4. **Add Wi-Fi.** Enter the network name and password, or pick one under **Use saved Wi-Fi**. Anyone who photographs the Wi-Fi code can recover the password.
+5. **Check and save.** Review **Welcome**, **Slideshow** and **Phone**, then **Save changes**. Guests with the page already open need to refresh it.
+6. **Present.** Move the browser to the monitor and choose **Present**. Press Escape to return.
+
+Keep the Mac plugged in. For the fastest uploads, place it near the router or connect it by cable.
+
+**Two screens.** Keep Studio on the laptop and open [the live album](http://127.0.0.1:8080/) in a second window on the monitor. Use Control–Command–F for browser fullscreen.
+
+**During the event.** **Event activity** shows total photos, uploads in progress, free storage and the latest photos. Let uploads finish before switching events. Guests should scan again after a switch or restart.
+
+**Photo position.** In **Design**, choose **Adjust** and drag the outline on the Slideshow preview, or use arrow keys and Shift with arrow keys. **Reset** restores the theme's layout.
+
+**Passwords.** Tipitik never reads credentials from the system or shows a saved password. Leave the field blank to keep the current one. Reusing a network copies its password between event folders on this Mac.
 
 ## Use your own frame
 
-Design a landscape picture in Canva or any editor and leave an empty area for the photos. 1920×1080 or 1600×1000 works well. Export a PNG with a transparent window, or leave the window plain white.
+Make a landscape picture, ideally 1920×1080, with an empty area for photos. Export a PNG with a transparent window, or leave the window plain white. PNG, JPG and WebP work, up to 8 MiB. Leave QR codes out of it, because Tipitik adds them.
 
 1. In **Design**, choose **Your own frame** or drop the file onto the preview.
-2. Studio finds the empty window and picks a surround color from the artwork's edge. Drag the outline or its corner to adjust it. With the keyboard, arrow keys move it and Shift with arrow keys resizes it.
-3. Choose **Background** instead of **Frame** if the picture has no window. It is dimmed and photos sit on top.
+2. Studio finds the empty window and picks a matching surround color. Drag the outline or its corner to adjust it.
+3. If the picture has no window, choose **Background**. It is dimmed and photos sit on top.
 4. Save.
 
-Both QR codes sit beside the artwork. To place them on it, leave clear space for two codes in your design and choose **QR codes**, then **On artwork**. Drag each code or its corner on the preview. Codes keep a white card, stay large enough to scan and cannot overlap the photo window, each other or the edge. This needs landscape artwork close to 16:9. **Beside artwork** puts them back.
+**QR codes** sit beside the artwork. To place them on it, leave clear space for two codes and choose **On artwork**. Drag each code or its corner on the preview. Codes keep a white card, stay above a minimum size and cannot overlap the photos, each other or the edge. This needs artwork with a photo window, close to 16:9. **Beside artwork** puts them back. Test-scan from where guests will stand.
 
-Photos always appear whole and in front of the artwork, so a design cannot cover a face or a code. Studio accepts pictures only, not HTML or CSS, because guests' phones open whatever is uploaded. Leave QR codes out of the picture.
+Uploaded artwork does not move. Studio accepts pictures only, not HTML or CSS, because guests' phones open whatever is uploaded.
+
+## Rehearse
+
+- The test uses isolated temporary events, fake credentials and port 18176 on loopback. It exercises 25 tiny concurrent PNG uploads, conversion, invalid input, restart persistence, separate albums, stale pages and theme rendering. It does not measure real phone throughput.
+- For practice create a separate rehearsal event. Scan both codes on real phones, take a photo and choose several portrait and landscape photos. Check the live count, uncropped display, pause, resume, loop and restart. New photos take priority at the next transition. At six seconds each, 25 photos take 2½ minutes.
+- For local preview only run `./start.command --ip 127.0.0.1`. For the venue the launcher tries en0 then en1. If the printed address is wrong, specify the Mac's actual local IPv4 address with `./start.command --ip 192.168.1.23`. Add `--port 8081` for a busy port. Guest isolation and firewalls can prevent phones reaching the Mac.
+- Use JPEG, PNG or HEIC, up to 30 MiB and 100 megapixels per file. Three conversions run at a time. Keep the upload page open until confirmation. Make sure the Mac has space for originals and previews.
+
+## Privacy
+
+Use a trusted LAN. Anyone who can reach the upload page can contribute without moderation. HTTP is unencrypted. The display, QR codes and album are loopback-only. The session identifier prevents accidental cross-event uploads and is visible to guests. The app has no removal control.
+
+Keep guest photos, network settings and local event folders out of issues, pull requests and screenshots. Use a disposable preview with fictional details for public examples. The included test uses dummy network values.
 
 ## Local files
 
@@ -59,20 +117,7 @@ Open this folder as the workspace and give the agent a brief like this one.
 
 An agent can follow [AGENTS.md](AGENTS.md) with optional UI/UX Pro Max and design-taste-frontend skills. Neither is required to run Tipitik. Event styling and selected artwork are served to guests, so keep personal data out of them. Only reusable changes such as new themes belong in the public template.
 
-## Rehearse
-
-- The test uses isolated temporary events, fake credentials and port 18176 on loopback. It exercises 25 tiny concurrent PNG uploads, conversion, invalid input, restart persistence, separate albums, stale pages and theme rendering. It does not measure real phone throughput.
-- For practice create a separate rehearsal event. Scan both codes on real phones, take a photo and choose several portrait and landscape photos. Check the live count, uncropped display, pause, resume, loop and restart. New photos take priority at the next transition. At six seconds each, 25 photos take 2½ minutes.
-- For local preview only run `./start.command --ip 127.0.0.1`. For the venue the launcher tries en0 then en1. If the printed address is wrong, specify the Mac's actual local IPv4 address with `./start.command --ip 192.168.1.23`. Add `--port 8081` for a busy port. Guest isolation and firewalls can prevent phones reaching the Mac.
-- Use JPEG, PNG or HEIC, up to 30 MiB and 100 megapixels per file. Three conversions run at a time. Keep the upload page open until confirmation. Make sure the Mac has space for originals and previews.
-
-## Privacy and publication
-
-Use a trusted LAN. Anyone who can reach the upload page can contribute without moderation. HTTP is unencrypted. The display, QR codes and album are loopback-only. The session identifier prevents accidental cross-event uploads and is visible to guests. The app has no removal control.
-
-Keep guest photos, network settings and local event folders out of issues, pull requests and screenshots. Use a disposable preview with fictional details for public examples. The included test uses dummy network values.
-
-### Release checklist for maintainers
+## Release checklist for maintainers
 
 1. Review `git diff --cached`, including sample wording, assets and dependencies. Review existing history and your commit author email before publishing.
 2. Run `python3 -B check_public.py` in a Git checkout. It checks staged filenames, file modes, blank Wi-Fi defaults, the reviewed digest of every image and font, common sensitive patterns and the staged ignore rules. It cannot detect every kind of private content.

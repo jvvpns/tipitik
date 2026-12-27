@@ -20,6 +20,12 @@ slides/
 /skills-lock.json
 /.taste-skill/
 !/docs/studio.jpg
+!/docs/ventanilla.jpg
+!/docs/ventanilla-phone.jpg
+!/docs/telon.jpg
+!/docs/telon-phone.jpg
+!/docs/tuldok.jpg
+!/docs/tuldok-phone.jpg
 !/themes/*/phone.jpg
 !/themes/*/thumb.jpg
 

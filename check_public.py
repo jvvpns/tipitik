@@ -18,6 +18,7 @@ public/gl.js public/stage.js public/phone.js public/frame/art.js public/frame/sc
 public/upload.html qr.js server.py start.command test.py wifi.example.json
 """.split())
 for theme in ('ventanilla','telon','tuldok'):
+    allowed |= {f'docs/{theme}.jpg', f'docs/{theme}-phone.jpg'}
     allowed |= {f'themes/{theme}/{name}' for name in ('theme.css','scene.js','art.js','font.woff2','OFL.txt','phone.jpg','thumb.jpg')}
 tracked = set(git('ls-files', '-z').decode().split('\0')) - {''}
 if tracked != allowed:
@@ -27,6 +28,12 @@ if json.loads(git('show', ':wifi.example.json')) != dict(ssid='',password='',sec
 # Every binary file is listed with the digest that was reviewed. Any other binary fails the text check.
 approved = {
     'docs/studio.jpg': '5aff910ee455f0101c86d655f245bfa1efd9bd67b9ec3c5971ff9fe8b1b1db8a',
+    'docs/ventanilla.jpg': '8555881d482b174723b1cca4af0c1ee72a1d191030760c9a6145f4a2322c4963',
+    'docs/ventanilla-phone.jpg': 'c152ee122df595159a398d0c82f0e49ad72a2f2319202035a875017fb366fd6d',
+    'docs/telon.jpg': 'c5ffe37b0ffb564f0dd8a9f3cbfdb9133c262e3c3b636d4dda318b4258019828',
+    'docs/telon-phone.jpg': 'b4720cc4172f25ec8f0e4f3caf9ca48f369299c09b7184912536309cfafc8fd4',
+    'docs/tuldok.jpg': 'fff123b1eb910ebb838605684c0d3388a14290a3603ef0c242c78e88ef8321ee',
+    'docs/tuldok-phone.jpg': 'c1fb56c07334eeceeebc29fcd7d58ac17e35d77bc01ed518e58777886d07836d',
     'themes/ventanilla/font.woff2': '7726a5cd6f3c0e876c028ea2a643d45f7aad4b0f164b70966c669f4a4668f4b9',
     'themes/ventanilla/phone.jpg': '172c7a72dd343d5ff70a0c35a99880e22b22232f634626c2c732ff51b5cbfb1e',
     'themes/ventanilla/thumb.jpg': 'e922a6e136a53e49a3609a139d9b1684e0dba02dc5d2a7636a31be4e40822275',
