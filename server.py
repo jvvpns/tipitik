@@ -17,7 +17,7 @@ def render(page, preview=''):
                  base='/studio/pack/'+preview if preview else '/theme', mode='preview' if preview else 'live',
                  frameShade=design['frameShade'], motion=json.dumps(design['motion']),
                  frame='/theme/background' if design['background'] else '',
-                 opening=json.dumps(design.get('opening')), placement=json.dumps(design.get('placement')), backdrop=design.get('backdrop',''))
+                 opening=json.dumps(design.get('opening')), placement=json.dumps(design.get('placement')), codes=json.dumps(design.get('codes')), backdrop=design.get('backdrop',''))
     template = Path('public',page).read_text()
     return re.sub(r'{{(\w+)}}', lambda match: html_escape(str(event[match[1]])), template).encode()
 

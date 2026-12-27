@@ -62,7 +62,9 @@ with tempfile.TemporaryDirectory(dir='.build') as directory:
     design = json.loads((first/'design.json').read_text())
     for invalid in [dict(accent='red;'),dict(background='../wifi.json'),dict(frameShade=120),dict(motion='true'),dict(backdrop='red;'),dict(extra=1),
                     dict(opening=[0,0,1]),dict(opening=[.5,.5,.9,.2]),dict(opening=[0,0,.01,1]),dict(opening=[0,0,True,1]),
-                    dict(placement=[0,0,.3,1]),dict(placement=[.5,0,.6,1]),dict(placement='left')]:
+                    dict(placement=[0,0,.3,1]),dict(placement=[.5,0,.6,1]),dict(placement='left'),dict(codes=[[.75,.1,.15,.3],[.75,.6,.15,.3]]),
+                    *[dict(opening=[.05,.05,.6,.9],codes=c) for c in ([[.75,.1,.15,.3]],[[.75,.1,.15,.2],[.75,.6,.15,.3]],[[.6,.1,.15,.3],[.75,.6,.15,.3]],
+                      [[.75,.1,.15,.3],[.75,.3,.15,.3]],[[.9,.1,.15,.3],[.75,.6,.15,.3]],[None,[.75,.6,.15,.3]])]]:
         (first/'design.json').write_text(json.dumps({**design, **invalid}))
         try:
             compile_design(first,'ventanilla')
@@ -178,13 +180,13 @@ with tempfile.TemporaryDirectory(dir='.build') as directory:
             return struct.pack('>I',len(body))+kind+body+struct.pack('>I',zlib.crc32(kind+body))
         rows = b''.join(b'\0'+b''.join(b'\0\0\0\0' if 8<x<24 and 8<y<24 else b'\x20\x80\x40\xff' for x in range(32)) for y in range(32))
         artwork = b'\x89PNG\r\n\x1a\n'+part(b'IHDR',struct.pack('>IIBBBBB',32,32,8,6,0,0,0))+part(b'tEXt',b'Comment\0private note')+part(b'IDAT',zlib.compress(rows))+part(b'IEND',b'')
-        framed = dict(changes,design=dict(changes['design'],opening=[.25,.25,.5,.5],backdrop='#208040'))
+        framed = dict(changes,design=dict(changes['design'],opening=[.05,.25,.5,.5],codes=[[.7,.1,.17,.36],[.7,.55,.17,.36]],backdrop='#208040'))
         edit(saved,400,**framed,image=base64.b64encode(b'<svg/>').decode())
         saved = edit(saved,**framed,image=base64.b64encode(artwork).decode())
         shared = request('/theme/background')
         assert saved['design']['background'].endswith('.png') and shared[:4]==b'\x89PNG' and shared[25]==6
         assert b'private note' not in shared
-        assert b'data-opening="[0.25, 0.25, 0.5, 0.5]"' in request('/') and b'#208040' in request('/theme/theme.css')
+        assert b'data-opening="[0.05, 0.25, 0.5, 0.5]"' in request('/') and b'data-codes="[[0.7, 0.1, 0.17, 0.36], [0.7, 0.55, 0.17, 0.36]]"' in request('/') and b'#208040' in request('/theme/theme.css')
         changes['design'] = saved['design']
         changes['wifi']['password']=''
         saved = edit(saved,**changes)

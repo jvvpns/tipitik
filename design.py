@@ -10,7 +10,7 @@ RENAMED = {'capiz':'ventanilla', 'wedding':'ventanilla', 'harvest':'telon', 'cel
 PACK = {'theme.css':'text/css; charset=utf-8', 'scene.js':'text/javascript; charset=utf-8', 'art.js':'text/javascript; charset=utf-8',
         'font.woff2':'font/woff2', 'phone.jpg':'image/jpeg', 'thumb.jpg':'image/jpeg'}
 REQUIRED = {'accent','background','motion','frameShade'}
-OPTIONAL = {'font','opening','backdrop','placement'}
+OPTIONAL = {'font','opening','backdrop','placement','codes'}
 
 
 def resolve(theme):
@@ -71,6 +71,23 @@ def check_area(value, least):
         raise SystemExit(f'Keep the photo area inside the layout and at least {least:.0%} of its size')
 
 
+def check_codes(codes, opening):
+    """Codes on the artwork stay big enough to scan and clear of the photos, each other and the edges."""
+    if codes is None:
+        return
+    if not opening or not isinstance(codes,list) or len(codes)!=2:
+        raise SystemExit('Place both codes on artwork that has a photo window')
+    for code in codes:
+        check_area(code,.1)
+        if code is None or not .274 <= code[3] <= .6:
+            raise SystemExit('Keep each code large enough to scan')
+    boxes = [opening, *codes]
+    for i, (ax,ay,aw,ah) in enumerate(boxes):
+        for bx, by, bw, bh in boxes[i+1:]:
+            if ax < bx+bw-.001 and bx < ax+aw-.001 and ay < by+bh-.001 and by < ay+ah-.001:
+                raise SystemExit('Keep the codes and the photo window apart')
+
+
 def compile_design(directory, theme, design=None):
     theme = resolve(theme)
     if not isinstance(theme,str) or not re.fullmatch('[a-z][a-z0-9-]{0,39}', theme):
@@ -95,6 +112,7 @@ def compile_design(directory, theme, design=None):
         raise SystemExit('Choose frameShade from 0 to 90 and a boolean motion value')
     check_area(design.get('opening'),.1)
     check_area(design.get('placement'),.4)
+    check_codes(design.get('codes'),design.get('opening'))
     routes = {}
     name = design['background']
     if not isinstance(name, str):

@@ -45,6 +45,7 @@ Set the theme ID and wording in event.json. Edit the adjacent design.json for th
 - With a background, the optional opening is the photo window as [left, top, width, height] in fractions of the picture, for example [0.16, 0.19, 0.68, 0.6]. Without it the picture fills the screen behind a dark wash. The optional backdrop is the six-digit hex color around the picture.
 - The selected file is sent to guests, including embedded metadata. Only use artwork cleared for sharing. Other files in assets/ stay unserved.
 - The optional placement is the space for photos as [left, top, width, height] in fractions of the theme's safe area, for example [0.1, 0, 0.6, 1]. Each side is at least 0.4. The safe area never includes the QR codes. Your own frame uses opening instead.
+- With an opening, the optional codes places both QR cards on the artwork as two [left, top, width, height] boxes in fractions of the picture, Wi-Fi first. Cards are a quarter taller than wide and at least 0.274 of the height. They cannot overlap the opening or each other. Without codes both sit beside the artwork.
 - frameShade is a percentage from 0 to 90. Raise it if the surroundings compete with faces. motion controls every transition and moving scene. Reduced-motion preferences still apply. Playback timing stays in event.json.
 - Use the event's theme.css for finishing touches. CSS is visible to guests. It loads after the pack and design values. Keep it local, use trusted styles only and avoid external URLs. Restart and refresh to pick up changes.
 

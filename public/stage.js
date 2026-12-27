@@ -8,7 +8,7 @@ const S = {t:0, k:1, photo:null, prev:null, g:null, count:0, wide:0};
 const T = {
  copy:{title:$('event').textContent, eyebrow:$('eyebrow').textContent, headline:page.headline, accent:page.accent, invitation:$('invitation').textContent},
  shade:Number(page.shade)/100, motion:page.motion === 'true',
- placement:JSON.parse(page.placement || 'null'), frame:page.frame, opening:JSON.parse(page.opening || 'null'), backdrop:page.backdrop
+ placement:JSON.parse(page.placement || 'null'), frame:page.frame, opening:JSON.parse(page.opening || 'null'), codes:JSON.parse(page.codes || 'null'), backdrop:page.backdrop
 };
 const still = () => quiet.matches || !T.motion;
 function fitRect(box,a){
@@ -94,6 +94,7 @@ window.Tipitik={
  update(changes,copy){Object.assign(T,changes);Object.assign(T.copy,copy);$('event').textContent=T.copy.title;$('eyebrow').textContent=T.copy.eyebrow;$('invitation').textContent=T.copy.invitation;if(ready){scene.build?.();scene.reset?.();wake()}},
  async show(src,number){(await show(src,number,true))()},
  area(){return scene.area(innerWidth,innerHeight)},
+ board(){return scene.board(innerWidth,innerHeight)},
  get ready(){return ready}
 };
 function network(ssid){

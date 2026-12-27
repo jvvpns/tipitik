@@ -16,7 +16,7 @@ function icon(key){
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
 const labels={title:'Event name',seconds:'Seconds per slide',eyebrow:'Opening line',headline:'Welcome headline',accent:'Highlighted line',invitation:'Invitation',uploadHeading:'Phone headline',uploadMessage:'Photo sharing notice'};
 const fields={};
-let state,theme,accent,background,image,opening=null,backdrop='',dirty=false,wifiDirty=false,saving=false,view='welcome',assetURL='',lastPhotos='',ready=false,turn=0,placement=null,adjusting=false,wifiFrom='';
+let state,theme,accent,background,image,opening=null,backdrop='',dirty=false,wifiDirty=false,saving=false,view='welcome',assetURL='',lastPhotos='',ready=false,turn=0,placement=null,adjusting=false,wifiFrom='',codes=null,moving=false;
 const frame=$('preview'), packs=new Map();
 function message(text=''){
  $('notice').textContent=text;
@@ -77,7 +77,7 @@ async function getPacks(names){
 }
 function resetImage(){
  if(assetURL)URL.revokeObjectURL(assetURL);
- assetURL='';background='';image=null;opening=null;backdrop='';$('image').value='';
+ assetURL='';background='';image=null;opening=null;codes=null;moving=false;backdrop='';$('image').value='';
 }
 // Largest clear rectangle in a grid of 0s and 1s.
 function largest(mask,w,h){
@@ -148,12 +148,15 @@ $('removeBg').onclick=()=>{resetImage();message();mark()};
 for(const b of $('kind').children)b.onclick=()=>{opening=b.dataset.kind==='frame'?opening||[.1,.1,.8,.8]:null;message();mark()};
 $('backdropColor').oninput=()=>{backdrop=$('backdropColor').value;mark()};
 // An outline is moved by its body and resized by its corner, with a pointer or arrow keys.
-function outline(el,area,min,get,set){
+// A shape fixes height to width, and fits() can refuse a position; the outline then slides along whatever blocks it.
+function outline(el,area,min,get,set,fits=()=>true,shape){
  const hold=(v,a,b)=>Math.min(b,Math.max(a,v)),middle=(at,size)=>Math.abs(at+size/2-.5)<.012?.5-size/2:at;
  function move(dx,dy,resize,from,snap){
    let [x,y,w,h]=from;
-   if(resize){w=hold(w+dx,min,1-x);h=hold(h+dy,min,1-y)}else{x=hold(x+dx,0,1-w);y=hold(y+dy,0,1-h);if(snap){x=middle(x,w);y=middle(y,h)}}
-   set([x,y,w,h].map(v=>Math.floor(v*1e4+.01)/1e4));mark();
+   if(resize&&shape){const s=shape();w=hold(w+dx+dy/s.ratio,s.min,Math.min(1-x,(1-y)/s.ratio,s.max));h=w*s.ratio}
+   else if(resize){w=hold(w+dx,min,1-x);h=hold(h+dy,min,1-y)}else{x=hold(x+dx,0,1-w);y=hold(y+dy,0,1-h);if(snap){x=middle(x,w);y=middle(y,h)}}
+   const now=get(),free=[[x,y,w,h],[x,now[1],w,h],[now[0],y,w,h]].map(r=>r.map(v=>Math.floor(v*1e4+.01)/1e4)).find(fits);
+   if(free){set(free);mark()}
  }
  el.onpointerdown=e=>{
    e.preventDefault();el.focus();el.setPointerCapture(e.pointerId);
@@ -166,20 +169,53 @@ function outline(el,area,min,get,set){
    if(d){e.preventDefault();move(d[0]*.01,d[1]*.01,e.shiftKey,get())}
  };
 }
-outline($('window'),()=>$('cut').getBoundingClientRect(),.1,()=>opening,v=>opening=v);
+outline($('window'),()=>$('cut').getBoundingClientRect(),.1,()=>opening,v=>opening=v,r=>!codes||codes.every(c=>apart(r,c)));
+// Codes on the artwork: white cards a quarter taller than wide, at least 22% of the artwork's height across.
+const apart=(a,b,gap=.01)=>a[0]>=b[0]+b[2]+gap||b[0]>=a[0]+a[2]+gap||a[1]>=b[1]+b[3]+gap||b[1]>=a[1]+a[3]+gap;
+const aspect=()=>$('art').naturalWidth/$('art').naturalHeight||16/9;
+const card=()=>({ratio:1.25*aspect(),min:.2205/aspect(),max:.45/aspect()});
+// Finds room for both codes in the widest margin around the photo window.
+function roomForCodes(){
+ const [x,y,w,h]=opening,round=v=>Math.round(v*1e4)/1e4,edge=[0,0,1,1];
+ for(let u=.3;u>=.2205;u-=.0099){
+   const cw=u/aspect(),ch=u*1.25,right=(x+w+1)/2,left=x/2,below=(y+h+1)/2,above=y/2;
+   for(const spots of [[[right,.28],[right,.72]],[[left,.28],[left,.72]],[[.3,below],[.7,below]],[[.3,above],[.7,above]]]){
+     const pair=spots.map(([cx,cy])=>[cx-cw/2,cy-ch/2,cw,ch].map(round));
+     if(pair.every(c=>c[0]>=.01&&c[1]>=.01&&c[0]+cw<=.99&&c[1]+ch<=.99&&apart(c,opening))&&apart(...pair))return pair;
+   }
+ }
+ return null;
+}
+for(const b of $('codeKind').children)b.onclick=()=>{
+ if(b.dataset.codes==='beside'){codes=null;moving=false;message();mark();return}
+ if(codes)return;
+ if(aspect()<1.3||aspect()>2){message('Codes can go on landscape artwork close to 16:9. This one keeps them beside it.');return}
+ codes=roomForCodes();moving=!!codes;
+ message(codes?'':'There is no room for both codes around the photo window. Make the window smaller, or leave more space in your design.');
+ if(codes){mark();if(view==='phone')changeView('welcome')}
+};
+$('moveCodes').onclick=()=>{moving=!moving;if(moving&&view==='phone')changeView('welcome');else showSpot()};
+function onPreview(a){const r=frame.getBoundingClientRect(),k=r.width/frame.width;return {left:r.left+a.x*k,top:r.top+a.y*k,width:a.w*k,height:a.h*k}}
+const codeSpots=[...document.querySelectorAll('.codeSpot')];
+codeSpots.forEach((el,i)=>outline(el,()=>onPreview(frame.contentWindow.Tipitik.board()),0,()=>codes[i],v=>codes=codes.map((c,n)=>n===i?v:c),r=>apart(r,opening)&&apart(r,codes[1-i]),card));
 // The theme's safe area on the preview, in screen pixels.
 function safe(){
- const a=frame.contentWindow.Tipitik.area(),r=frame.getBoundingClientRect(),k=r.width/frame.width;
- return {left:r.left+a.x*k,top:r.top+a.y*k,width:a.w*k,height:a.h*k};
+ return onPreview(frame.contentWindow.Tipitik.area());
 }
 outline($('spot'),safe,.4,()=>placement||[0,0,1,1],v=>placement=v);
+function put(el,a,[x,y,w,h]){
+ const box=$('canvas').getBoundingClientRect();
+ Object.assign(el.style,{left:a.left-box.left+a.width*x+'px',top:a.top-box.top+a.height*y+'px',width:a.width*w+'px',height:a.height*h+'px'});
+}
 function showSpot(){
+ const live=ready&&view!=='phone'&&frame.contentWindow.Tipitik?.ready,loose=!!(artwork()&&opening&&codes);
+ $('moveCodes').hidden=!loose;$('moveCodes').setAttribute('aria-pressed',moving);$('moveCodes').textContent=moving?'Done':'Adjust';
+ codeSpots.forEach((el,i)=>{el.hidden=!(loose&&moving&&live);if(!el.hidden)put(el,onPreview(frame.contentWindow.Tipitik.board()),codes[i])});
  const on=adjusting&&view==='screen'&&ready&&frame.contentWindow.Tipitik?.ready&&!(artwork()&&opening);
  $('spot').hidden=!on;$('adjust').setAttribute('aria-pressed',adjusting);$('adjust').textContent=adjusting?'Done':'Adjust';
  $('resetPlace').hidden=!placement;
  if(!on)return;
- const a=safe(),box=$('canvas').getBoundingClientRect(),[x,y,w,h]=placement||[0,0,1,1];
- Object.assign($('spot').style,{left:a.left-box.left+a.width*x+'px',top:a.top-box.top+a.height*y+'px',width:a.width*w+'px',height:a.height*h+'px'});
+ put($('spot'),safe(),placement||[0,0,1,1]);
 }
 $('adjust').onclick=()=>{adjusting=!adjusting;if(adjusting)changeView('screen');else showSpot()};
 $('resetPlace').onclick=()=>{placement=null;mark()};
@@ -261,6 +297,8 @@ async function draw(){
    $('window').hidden=!opening;$('backdropRow').hidden=!opening;
    $('cutHint').textContent=opening?'Drag the outline to where photos belong. Pull its corner to resize.':'Photos and codes sit on top of this picture.';
    if(opening)['left','top','width','height'].forEach((side,i)=>$('window').style[side]=opening[i]*100+'%');
+   $('codesBox').hidden=!opening;setButtons('codeKind','codes',codes?'on':'beside');
+   document.querySelectorAll('.mark').forEach((el,i)=>{el.hidden=!(opening&&codes);if(!el.hidden)['left','top','width','height'].forEach((side,n)=>el.style[side]=codes[i][n]*100+'%')});
    $('backdropColor').value=backdrop||'#17191d';$('backdropColor').parentElement.style.setProperty('--accent',backdrop||'#17191d');
    $('backdropHex').textContent=(backdrop||'#17191d').toUpperCase();
  }
@@ -281,7 +319,7 @@ async function draw(){
    put('.event',fields.title.value);put('#heading',fields.uploadHeading.value);put('.notice',fields.uploadMessage.value);page.phoneMotion?.($('motion').checked);return;
  }
  const copy=Object.fromEntries(['title','eyebrow','headline','accent','invitation'].map(k=>[k,fields[k].value||' ']));
- page.Tipitik.update({shade:$('shade').value/100,motion:$('motion').checked,frame:artwork(),opening,backdrop,placement},copy);
+ page.Tipitik.update({shade:$('shade').value/100,motion:$('motion').checked,frame:artwork(),opening,codes,backdrop,placement},copy);
  page.network(state.configured?state.wifi.ssid:'');
  put('#link',state.url.slice(7));
  if(recent&&doc.body.dataset.shown!==recent){
@@ -320,7 +358,7 @@ function stats(data){
 function populate(data){
  state=data;
  resetImage();
- theme=data.event.theme;accent=data.design.accent;background=data.design.background;opening=data.design.opening||null;backdrop=data.design.backdrop||'';placement=data.design.placement||null;
+ theme=data.event.theme;accent=data.design.accent;background=data.design.background;opening=data.design.opening||null;codes=data.design.codes||null;backdrop=data.design.backdrop||'';placement=data.design.placement||null;
  for(const key in fields)fields[key].value=data.event[key];
  $('font').value=data.design.font||'theme';
  $('motion').checked=data.design.motion;
@@ -384,6 +422,7 @@ $('save').onclick=async()=>{
  }
  const design={accent,background,font:$('font').value,frameShade:Number($('shade').value),motion:$('motion').checked};
  if(image||background)Object.assign(design,{opening,backdrop});
+ if((image||background)&&opening&&codes)design.codes=codes;
  if(placement)design.placement=placement;
  const command={action:'save',event,design};
  if(wifiDirty)command.wifi=wifiFrom?{from:wifiFrom}:{ssid:$('ssid').value,password:$('password').value,security:$('security').value,hidden:$('hiddenNetwork').checked};

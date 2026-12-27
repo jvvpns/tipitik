@@ -14,6 +14,11 @@
 #wifi{top:4.4vh}#share{bottom:4.4vh}
 .step h3{font-size:2.7vh;font-weight:700;margin:1vh 0 .2vh;line-height:1.15}
 .step span,.step a{font-size:1.9vh}
+.loose #event{width:auto;max-width:92%;transform:none;-webkit-line-clamp:1}
+.loose .step{background:#fff;color:#111;overflow:hidden}
+.loose .step h3{font-size:calc(var(--u)*.112);line-height:1.1;margin:0;padding:0 calc(var(--u)*.07)}
+.loose .step span,.loose .step a{font-size:calc(var(--u)*.064);line-height:1.4;padding:0 calc(var(--u)*.07)}
+.loose .code{font-size:calc(var(--u)*.085)}
 .phone{background:var(--page)}
 .phone .hero{background:url(background) center bottom/contain no-repeat;min-height:150px;margin:20px 20px 0}
 .phone .card{padding-top:22px}

@@ -26,7 +26,7 @@
  <button class="icon" id="expand" aria-label="Expand preview" title="Expand preview"><i data-icon="expand"></i></button>
  </div>
  <div id="notice" role="alert" hidden></div>
- <div id="canvas"><iframe id="preview" title="Event preview" tabindex="-1"></iframe><div id="spot" hidden tabindex="0" role="group" aria-label="Photo position. Arrow keys move it. Shift and arrow keys resize it."><i class="corner"></i></div></div>
+ <div id="canvas"><iframe id="preview" title="Event preview" tabindex="-1"></iframe><div class="codeSpot" hidden tabindex="0" role="group" aria-label="Wi-Fi code position. Arrow keys move it. Shift and arrow keys resize it."><i class="corner"></i></div><div class="codeSpot" hidden tabindex="0" role="group" aria-label="Upload code position. Arrow keys move it. Shift and arrow keys resize it."><i class="corner"></i></div><div id="spot" hidden tabindex="0" role="group" aria-label="Photo position. Arrow keys move it. Shift and arrow keys resize it."><i class="corner"></i></div></div>
  <div class="activity">
  <h2>Event activity</h2>
  <div class="metrics">
@@ -51,8 +51,10 @@
  <div id="own" hidden>
  <div class="row"><span id="filename"></span><span class="pair"><button id="replaceArt">Replace</button><button id="removeBg">Remove</button></span></div>
  <div class="tabs" id="kind" role="group" aria-label="Use artwork as"><button data-kind="frame">Frame</button><button data-kind="background">Background</button></div>
- <div id="cut"><img id="art" alt="Your artwork"><div id="window" tabindex="0" role="group" aria-label="Photo window. Arrow keys move it. Shift and arrow keys resize it."><i class="corner"></i></div></div>
+ <div id="cut"><img id="art" alt="Your artwork"><i class="mark">1</i><i class="mark">2</i><div id="window" tabindex="0" role="group" aria-label="Photo window. Arrow keys move it. Shift and arrow keys resize it."><i class="corner"></i></div></div>
  <p id="cutHint"></p>
+ <div id="codesBox"><div class="row"><span>QR codes</span><button id="moveCodes" aria-pressed="false">Adjust</button></div>
+ <div class="tabs" id="codeKind" role="group" aria-label="QR code position"><button data-codes="beside">Beside artwork</button><button data-codes="on">On artwork</button></div></div>
  <div class="row" id="backdropRow"><label for="backdropColor">Surround color</label><label class="swatch"><input type="color" id="backdropColor"><span id="backdropHex"></span></label></div>
  </div>
  <div class="row"><label for="font">Typeface</label><select id="font"><option value="theme">Theme default</option><option value="classic">Georgia</option><option value="modern">System sans</option><option value="book">Palatino</option></select></div>

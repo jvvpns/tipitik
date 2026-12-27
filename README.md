@@ -41,7 +41,9 @@ Design a landscape picture in Canva or any editor and leave an empty area for th
 3. Choose **Background** instead of **Frame** if the picture has no window. It is dimmed and photos sit on top.
 4. Save.
 
-Photos always appear whole and in front of the artwork. Both QR codes keep their own space beside it, so a design cannot cover a face or a code. Studio accepts pictures only, not HTML or CSS, because guests' phones open whatever is uploaded. Leave QR codes out of the picture.
+Both QR codes sit beside the artwork. To place them on it, leave clear space for two codes in your design and choose **QR codes**, then **On artwork**. Drag each code or its corner on the preview. Codes keep a white card, stay large enough to scan and cannot overlap the photo window, each other or the edge. This needs landscape artwork close to 16:9. **Beside artwork** puts them back.
+
+Photos always appear whole and in front of the artwork, so a design cannot cover a face or a code. Studio accepts pictures only, not HTML or CSS, because guests' phones open whatever is uploaded. Leave QR codes out of the picture.
 
 ## Local files
 
