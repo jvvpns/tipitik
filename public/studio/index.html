@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tipitik Studio</title>
+<link rel="icon" href="/studio/logo.svg">
+<link rel="stylesheet" href="/studio/font.css">
+<link rel="stylesheet" href="/studio/studio.css">
+<script defer src="/studio/studio.js"></script>
+<header>
+ <div class="brand"><img src="/studio/logo.svg" alt="">Tipitik <span>Studio</span></div>
+ <div class="actions">
+ <span id="saved" role="status">Connecting…</span>
+ <button id="save" disabled>Save changes</button>
+ <button id="present" class="primary" disabled><i data-icon="play"></i>Present</button>
+ </div>
+</header>
+<main>
+ <div class="scope">
+ <div class="picker"><h1 id="title">Opening Studio…</h1><i data-icon="down"></i><select id="events" aria-label="Switch event"></select></div>
+ <button id="create"><i data-icon="plus"></i>New event</button>
+ </div>
+ <div id="notice" role="alert" hidden></div>
+ <div class="workspace">
+ <div class="left">
+ <div class="toolbar">
+ <div class="tabs" id="views"><button data-view="welcome" aria-pressed="true">Welcome</button><button data-view="screen">Slideshow</button><button data-view="phone">Phone</button></div>
+ <button class="icon" id="expand" aria-label="Expand preview" title="Expand preview"><i data-icon="expand"></i></button>
+ </div>
+ <div id="canvas"><iframe id="preview" src="/studio/view" title="Event preview" tabindex="-1"></iframe></div>
+ <div class="caption"><span id="mode"></span><span id="format">Welcome screen</span></div>
+ <div class="activity">
+ <h2>Event activity</h2>
+ <div class="metrics">
+ <span><i data-icon="photo"></i><b id="count">0</b> photos</span>
+ <span><i data-icon="upload"></i><b id="busy">0</b> uploading</span>
+ <span><i data-icon="disk"></i><b id="free">—</b> free</span>
+ </div>
+ <div id="recent"></div>
+ </div>
+ </div>
+ <aside>
+ <div id="tools" class="tabs">
+ <button data-panel="look" aria-pressed="true"><i data-icon="palette"></i>Design</button>
+ <button data-panel="copy"><i data-icon="text"></i>Details</button>
+ <button data-panel="network"><i data-icon="wifi"></i>Wi-Fi</button>
+ </div>
+ <div id="look" class="panel">
+ <h2>Theme</h2>
+ <div id="themes"></div>
+ <input type="file" hidden id="image" accept="image/png,image/jpeg,image/webp">
+ <div class="row" id="imageRow" hidden><span id="filename"></span><button id="removeBg">Reset</button></div>
+ <div class="row"><label for="font">Typeface</label><select id="font"><option value="theme">Theme default</option><option value="classic">Georgia</option><option value="modern">System sans</option><option value="book">Palatino</option></select></div>
+ <div class="row"><label for="accentColor">Accent color</label><div class="colors"><button id="resetColor">Reset</button><label class="swatch"><input type="color" id="accentColor"><span id="hex"></span></label></div></div>
+ <div class="row"><label for="shade">Frame shade</label><input type="range" min="0" max="90" id="shade"><output id="percent" for="shade"></output></div>
+ <label class="row">Motion<input type="checkbox" id="motion" role="switch"></label>
+ </div>
+ <div id="copy" class="panel" hidden>
+ <h2>Event details</h2><div id="fields"></div>
+ </div>
+ <div id="network" class="panel" hidden>
+ <h2>Guest Wi-Fi</h2>
+ <p>Guests scan the first code to join your network. Anyone who scans it can see the credentials.</p>
+ <label>Network name<input id="ssid" autocomplete="off" maxlength="32"></label>
+ <label>Security<select id="security"><option value="WPA">WPA / WPA2 Personal</option><option value="nopass">Open network</option></select></label>
+ <label id="passLabel">Password<input id="password" type="password" maxlength="64" autocomplete="new-password"></label>
+ <label class="row">Hidden network<input type="checkbox" role="switch" id="hiddenNetwork"></label>
+ <button id="clearWifi">Clear Wi-Fi settings</button>
+ <p id="wifiHint"></p><h2>Photo upload page</h2>
+ <a id="url" target="_blank" rel="noopener"></a>
+ <p id="guestHint"></p>
+ </div>
+ </aside>
+ </div>
+</main>
+<dialog id="newEvent"><form id="newForm">
+ <h2>New event</h2><p>Start with an empty album and blank Wi-Fi settings.</p>
+ <label>Event name<input required id="newTitle" maxlength="100" placeholder="Garden anniversary" autofocus></label>
+ <label>Starting theme<select id="newTheme"></select></label>
+ <p id="formError" role="alert"></p>
+ <div class="actions"><button type="button" id="cancel">Cancel</button><button class="primary">Create event</button></div>
+</form></dialog>
+<div id="show" hidden><button id="exit" aria-label="Close presentation">Exit presentation</button><iframe title="Live slideshow" id="live" allowfullscreen></iframe></div>
+</html>

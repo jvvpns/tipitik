@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en" data-theme="{{theme}}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Share photos • {{title}}</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/theme.css">
+<body class="phone">
+<main>
+<div class="caps">{{title}}</div>
+<svg width="154" height="116" viewBox="0 0 154 116" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5">
+<g transform="rotate(-9 77 60)"><path d="M28 43Q28 36 35 36H53L61 25H91L99 36H119Q126 36 126 43V90Q126 97 119 97H35Q28 97 28 90Z" fill="#800523"/><circle cx="77" cy="66" r="24"/><circle cx="77" cy="66" r="18"/><path d="M68 65Q68 57 77 57M105 45H116M37 31H48" stroke-linecap="round"/></g>
+<path fill="currentColor" stroke="none" id="spark" d="M120 1Q120 19 136 19Q120 19 120 37Q120 19 104 19Q120 19 120 1Z"/>
+<use href="#spark" transform="translate(-56 22) scale(.6)"/><use href="#spark" transform="translate(75 79) scale(.55)"/>
+</svg>
+<h1>{{uploadHeading}}</h1>
+<p>{{uploadMessage}}</p>
+<input hidden id="camera" type="file" accept="image/*" capture="environment">
+<input hidden id="library" type="file" accept="image/*" multiple>
+<button id="take">Take a photo</button>
+<button id="choose">Choose photos</button>
+<div id="selection" hidden><p id="summary"></p><button id="send">Upload</button></div>
+<p role="status" id="message"></p>
+<small>Up to 30 MB each · Stay on the event Wi-Fi</small>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let files=[];
+function update(){
+ $('selection').hidden=!files.length;
+ $('summary').textContent=files.length===1?files[0].name:files.length+' photos selected';
+ $('send').textContent='Upload '+files.length+(files.length===1?' photo':' photos');
+}
+for(const [button,input] of [['take','camera'],['choose','library']]){
+ $(button).onclick=()=>$(input).click();
+ $(input).onchange=()=>{
+   if(!$(input).files.length)return;
+   files=Array.from($(input).files);
+   $(input).value='';
+   $('message').textContent='';
+   update();
+ };
+}
+$('send').onclick=async()=>{
+ const buttons=document.querySelectorAll('button');
+ buttons.forEach(b=>b.disabled=true);
+ const failed=[],errors=new Set();
+ for(const [i,file] of files.entries()){
+   $('message').textContent=`Sending ${i+1} of ${files.length}… Keep this page open.`;
+   try{
+     if(file.size>30*1024**2) throw Error('Choose files under 30 MB.');
+     const result=await fetch('/photo',{method:'POST',headers:{'X-Event':'{{session}}'},body:file,signal:AbortSignal.timeout(120000)});
+     if(result.status===403) throw Error('The event restarted. Scan the upload code again.');
+     if(!result.ok) throw Error(result.status===422?'Try JPEG, PNG or HEIC.':'Please retry or ask the host.');
+   }catch(e){
+     failed.push(file);
+     errors.add(e.name==='Error'?e.message:'Check Wi-Fi and retry.');
+   }
+ }
+ const sent=files.length-failed.length;
+ files=failed;
+ update();
+ $('message').textContent=failed.length?`${sent} sent. ${failed.length} still selected. ${[...errors].join(' ')}`:'Thank you! Your '+(sent===1?'photo is':'photos are')+' in the slideshow.';
+ buttons.forEach(b=>b.disabled=false);
+};
+</script>
+</body></html>

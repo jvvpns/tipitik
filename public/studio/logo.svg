@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56">
+<g stroke="#fffdf7" stroke-width="1.6" stroke-linejoin="round">
+<path id="pane" fill="#12655e" d="M28 27Q12 8 28 2Q44 8 28 27Z"/>
+<use href="#pane" transform="rotate(45 28 28)"/><use href="#pane" transform="rotate(90 28 28)"/>
+<use href="#pane" transform="rotate(135 28 28)"/><use href="#pane" transform="rotate(180 28 28)"/>
+<use href="#pane" transform="rotate(225 28 28)"/><use href="#pane" transform="rotate(270 28 28)"/><use href="#pane" transform="rotate(315 28 28)"/>
+<circle cx="28" cy="28" r="7" fill="#f5ae54"/></g></svg>

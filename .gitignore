@@ -1,0 +1,35 @@
+/events/
+/.active
+.build/
+__pycache__/
+.DS_Store
+.env*
+wifi.json
+photos/
+slides/
+*.log
+*.jpg
+*.jpeg
+*.heic
+*.png
+*.zip
+
+# Optional developer skills stay local.
+/.agents/
+/.claude/
+/skills-lock.json
+/.taste-skill/
+!/docs/studio.jpg
+
+# Local exports and additional camera formats
+/dist/
+*.heif
+*.avif
+*.webp
+*.dng
+*.mov
+*.mp4
+*.pem
+*.key
+*.p12
+*.pfx
