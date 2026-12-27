@@ -2,6 +2,8 @@
 
 # Tipitik Studio
 
+**Windows beta.2 development branch** · [Windows x64 test build and setup](WINDOWS.md). The macOS instructions below still apply.
+
 **Tipon. Pitik. Handumanan.**
 
 Turn a Mac and a monitor into a shared event album. Guests join Wi-Fi, scan the upload code and contribute photos from their phones. The host can personalize the welcome screen, preview the guest experience and present a looping slideshow. Photos stay on the host Mac.

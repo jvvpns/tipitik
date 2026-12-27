@@ -1,33 +1,32 @@
 """Create an isolated local event, or select one already on disk."""
 import argparse
 import json
-import re
+from platform_host import ROOT, data_root, valid_id
 import shutil
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
-ACTIVE = ROOT / '.active'
+ACTIVE = data_root() / '.active'
 
 
 def folder(name):
-    if not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,63}', name):
+    if not valid_id(name):
         raise SystemExit('Use 1–64 lowercase letters, digits or hyphens for the event ID.')
-    return ROOT / 'events' / name
+    return data_root() / 'events' / name
 
 
 def selected():
     if not ACTIVE.is_file():
         raise SystemExit('Create an event first with ./start.command new my-event')
-    return folder(ACTIVE.read_text().strip())
+    return folder(ACTIVE.read_text(encoding='utf-8').strip())
 
 
 def settings(directory):
-    config = json.loads((directory / 'event.json').read_text())
+    config = json.loads((directory / 'event.json').read_text(encoding='utf-8'))
     return validate(config)
 
 
 def validate(config):
-    example = json.loads((ROOT / 'event.example.json').read_text())
+    example = json.loads((ROOT / 'event.example.json').read_text(encoding='utf-8'))
     if not isinstance(config, dict) or set(config) != set(example):
         raise SystemExit('Match the keys in event.example.json')
     for key, value in example.items():
@@ -52,7 +51,7 @@ def choose(action, name):
     if not directory.is_dir():
         raise SystemExit('Unknown event ID')
     settings(directory)
-    ACTIVE.write_text(name + '\n')
+    ACTIVE.write_text(name + '\n', encoding='utf-8')
     print(f'Selected {name}. Edit events/{name}/event.json and wifi.json, then run ./start.command')
 
 

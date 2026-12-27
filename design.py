@@ -15,7 +15,7 @@ def compile_design(directory, theme, design=None):
         raise SystemExit('Missing theme pack. Choose an installed folder under themes/.')
     path = directory / 'design.json'
     if design is None:
-        design = json.loads((path if path.exists() else ROOT / 'design.example.json').read_text())
+        design = json.loads((path if path.exists() else ROOT / 'design.example.json').read_text(encoding='utf-8'))
     if not isinstance(design, dict) or set(design) | {'font'} != {'accent','background','motion','frameShade','font'}:
         raise SystemExit('Match the keys in design.example.json')
     fonts = {'classic':'Georgia,serif','modern':'system-ui,sans-serif','book':'Palatino,serif','theme':''}
@@ -27,7 +27,7 @@ def compile_design(directory, theme, design=None):
         raise SystemExit('Use a six-digit hex accent or an empty string')
     if type(shade) is not int or not 0 <= shade <= 90 or type(design['motion']) is not bool:
         raise SystemExit('Choose frameShade from 0 to 90 and a boolean motion value')
-    css = [(pack / 'theme.css').read_text(), ':root{--shade:%d%%}' % shade]
+    css = [(pack / 'theme.css').read_text(encoding='utf-8'), ':root{--shade:%d%%}' % shade]
     if fonts[font]:
         css.append(':root{--serif:'+fonts[font]+'}')
     if accent:
@@ -51,7 +51,7 @@ def compile_design(directory, theme, design=None):
         css.append('#stage,.phone{background:linear-gradient(#080b18a8,#080b18a8),url(/theme/background) center/cover} .sky{display:none}')
     override = directory / 'theme.css'
     if override.is_file() and not override.is_symlink():
-        css.append(override.read_text())
+        css.append(override.read_text(encoding='utf-8'))
     if not design['motion']:
         css.append('*,*::before,*::after{animation:none!important;transition:none!important}')
     routes['/theme.css'] = ('\n'.join(css).encode(), 'text/css; charset=utf-8')

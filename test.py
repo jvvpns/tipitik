@@ -1,10 +1,13 @@
-"""Run after start.command has compiled .build/media."""
+"""Run via start.command on macOS or Python in the Windows build environment."""
 import concurrent.futures, json, subprocess, tempfile, time, http.client
 from pathlib import Path
 from xml.etree import ElementTree
 from server import wifi_code
 from design import compile_design
-import sys, shutil
+import sys, shutil, os
+from photo import PORTABLE
+from platform_host import WINDOWS
+Path('.build').mkdir(exist_ok=True)
 port=18176
 def request(path, body=None, status=200, host=None):
     conn=http.client.HTTPConnection('127.0.0.1',port,timeout=60)
@@ -20,24 +23,31 @@ def request(path, body=None, status=200, host=None):
     return data
 
 def launch():
-    proc=subprocess.Popen([sys.executable,'-B','server.py','--ip','127.0.0.1','--port',str(port)],cwd=root,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+    exe = os.environ.get('TIPITIK_TEST_EXE')
+    command = [str(Path(exe).resolve())] if exe else [sys.executable,'-B','launcher.py']
+    proc=subprocess.Popen(command + ['--ip','127.0.0.1','--port',str(port),'--no-browser'],
+                          cwd=root,stdout=subprocess.PIPE,stderr=subprocess.PIPE,env=env)
     assert proc.stdout.readline(), proc.stderr.read().decode()
     return proc
 
 with tempfile.TemporaryDirectory(dir='.build') as directory:
     root=Path(directory)
-    for name in ('qr.js','public','themes'):
-        (root/name).symlink_to(Path(name).resolve())
+    env = dict(os.environ, LOCALAPPDATA=str(root.resolve()))
+    storage = root/'Tipitik' if WINDOWS else root
+    for name in ('public','themes'):
+        shutil.copytree(name,root/name)
+    shutil.copyfile('qr.js',root/'qr.js')
     (root/'.build').mkdir()
-    for name in ('studio.py','server.py','events.py','design.py','design.example.json','event.example.json','wifi.example.json'):
+    for name in ('platform_host.py','photo.py','launcher.py','studio.py','server.py','events.py','design.py','design.example.json','event.example.json','wifi.example.json'):
         shutil.copyfile(name, root/name)
     def choose(action, name, ok=True):
-        result = subprocess.run([sys.executable,'-B','events.py',action,name],cwd=root,capture_output=True)
+        result = subprocess.run([sys.executable,'-B','events.py',action,name],cwd=root,capture_output=True,env=env)
         assert (result.returncode == 0) == ok, result.stderr
     choose('new','../escape',False)
+    choose('new','con',False)
     choose('new','first')
     choose('new','first',False)
-    first = root/'events/first'
+    first = storage/'events/first'
     config = json.loads((first/'event.json').read_text())
     config.update(title='<Test & Guests>',theme='harvest')
     (first/'event.json').write_text(json.dumps(config))
@@ -60,7 +70,8 @@ with tempfile.TemporaryDirectory(dir='.build') as directory:
     (first/'theme.css').write_text('/* custom style */')
     session = 'stale'
 
-    (root/'.build/media').symlink_to(Path('.build/media').resolve())
+    if not PORTABLE:
+        shutil.copy2('.build/media',root/'.build/media')
     (first/'wifi.json').write_text(json.dumps(dict(ssid='Test;farm',password='fake,password',security='WPA')))
     assert not wifi_code(dict(ssid='',password='',security='WPA'))
     proc=launch()
@@ -76,7 +87,8 @@ with tempfile.TemporaryDirectory(dir='.build') as directory:
             html = request(page)
             assert b'&lt;Test &amp; Guests&gt;' in html and b'{{' not in html
             assert b'data-theme="harvest"' in html
-            subprocess.run(['node','--check'],input=html.split(b'<script>')[1].split(b'</script>')[0],check=True)
+            if shutil.which('node'):
+                subprocess.run(['node','--check'],input=html.split(b'<script>')[1].split(b'</script>')[0],check=True)
         for path in ['/','/upload','/style.css']:
             assert request(path)
         for path in ['/wifi.svg','/upload.svg','/theme/art.svg']:
@@ -92,6 +104,7 @@ with tempfile.TemporaryDirectory(dir='.build') as directory:
         print('25 concurrent PNG uploads in %.2fs'%(time.monotonic()-start))
         ids=json.loads(request('/album'))['photos']
         assert len(set(ids))==25 and len(list((first/'photos').glob('*.png')))==25
+        assert all(path.read_bytes()==sample for path in (first/'photos').glob('*.png'))
         for name in ids:
             assert request('/slides/'+name).startswith(b'\xff\xd8')
     finally:
@@ -149,9 +162,23 @@ with tempfile.TemporaryDirectory(dir='.build') as directory:
         saved = edit(saved,**changes)
         assert not saved['configured']
         request('/wifi.svg',status=404)
+        if PORTABLE:
+            from PIL import Image
+            from pillow_heif import register_heif_opener
+            from io import BytesIO
+            register_heif_opener()
+            session = json.loads(request('/album'))['session']
+            for fmt, ext in [('HEIF','heic'), ('JPEG','jpg'), ('WEBP','webp')]:
+                stream = BytesIO()
+                Image.new('RGB',(200,120),'navy').save(stream,format=fmt)
+                request('/photo',stream.getvalue())
+                latest = json.loads(request('/album'))['photos'][-1]
+                assert Image.open(BytesIO(request('/slides/'+latest))).size==(200,120)
+                assert (storage/'events'/saved['id']/'photos'/(latest[:-3]+ext)).read_bytes()==stream.getvalue()
+            print('HEIC, JPEG and WebP round trips passed')
         print('Studio creation, switching, host routes, image, Wi-Fi and draft validation passed')
     finally:
         proc.terminate()
         proc.wait()
     choose('use','first')
-    assert (root/'.active').read_text().strip() == 'first'
+    assert (storage/'.active').read_text().strip() == 'first'

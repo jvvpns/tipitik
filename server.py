@@ -1,4 +1,8 @@
 from studio import Studio
+from platform_host import ROOT, WINDOWS, allowed, choose_ip, data_root, listen
+from photo import PORTABLE, convert
+from io import BytesIO
+import sys
 from html import escape as html_escape
 import tempfile, argparse, ipaddress, json, re, subprocess, threading, time, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -11,11 +15,17 @@ lock = threading.Lock()
 
 def render(page):
     event = dict(studio.event, session=studio.session, revision=studio.revision)
-    template = Path('public',page).read_text()
+    template = (ROOT/'public'/page).read_text(encoding='utf-8')
     return re.sub(r'{{(\w+)}}', lambda match: html_escape(str(event[match[1]])), template).encode()
 
 def qr(value):
-    return subprocess.check_output(['node','qr.js'], input=value.encode())
+    if not PORTABLE:
+        return subprocess.check_output(['node',str(ROOT/'qr.js')], input=value.encode())
+    import segno
+    output = BytesIO()
+    segno.make_qr(value.encode('utf-8'), mode='byte', error='M', boost_error=False).save(
+        output, kind='svg', border=4, light='white', dark='black', scale=8)
+    return output.getvalue()
 
 def wifi_code(config):
     def escape(s):
@@ -59,7 +69,7 @@ class Handler(BaseHTTPRequestHandler):
         if path in studio.routes:
             return studio.routes[path]
         if path=='/style.css':
-            return Path('public/style.css').read_bytes(),'text/css'
+            return (ROOT/'public/style.css').read_bytes(),'text/css'
         if not self.local():
             return
         if path=='/':
@@ -75,7 +85,7 @@ class Handler(BaseHTTPRequestHandler):
             if image.is_file():
                 return image.read_bytes(),'image/jpeg'
         if path in ('/studio','/studio/'):
-            return Path('public/studio/index.html').read_bytes(),'text/html; charset=utf-8'
+            return (ROOT/'public/studio/index.html').read_bytes(),'text/html; charset=utf-8'
         if path in ('/studio/state','/studio/stats'):
             data = dict(studio.info(),url=url) if path.endswith('state') else studio.stats()
             return json.dumps(data).encode(),'application/json'
@@ -84,11 +94,11 @@ class Handler(BaseHTTPRequestHandler):
             return page,'text/html; charset=utf-8'
         if path in ('/studio/font.css','/studio/studio.css','/studio/studio.js','/studio/logo.svg'):
             mime = {'css':'text/css','js':'text/javascript','svg':'image/svg+xml'}[path.split('.')[-1]]
-            return Path('public'+path).read_bytes(),mime
+            return (ROOT/('public'+path)).read_bytes(),mime
         if path.startswith('/studio/pack/'):
             parts = path.split('/')
             if len(parts)==5 and parts[3] in studio.themes and parts[4] in ('theme.css','art.svg'):
-                file = Path('themes',parts[3],parts[4])
+                file = ROOT/'themes'/parts[3]/parts[4]
                 if file.is_file():
                     return file.read_bytes(),('text/css' if file.suffix=='.css' else 'image/svg+xml')
 
@@ -117,6 +127,8 @@ class Handler(BaseHTTPRequestHandler):
         with lock:
             if self.path!='/photo' or self.headers.get('X-Event')!=studio.session:
                 return self.send_error(403)
+            if getattr(studio,'stopping',False):
+                return self.send_error(503)
             studio.busy += 1
         try:
             self.upload()
@@ -138,8 +150,7 @@ class Handler(BaseHTTPRequestHandler):
             raw = self.rfile.read(length)
             if len(raw)!=length:
                 return self.send_error(400)
-            result = subprocess.check_output(['.build/media'],input=raw,timeout=30)
-            ext, jpeg = result.split(b'\n',1)
+            ext, jpeg = convert(raw)
             with lock:
                 key = f'{time.time_ns()}-{uuid.uuid4().hex}'
                 original = photos/(key+'.'+ext.decode())
@@ -156,39 +167,50 @@ class Handler(BaseHTTPRequestHandler):
             slots.release()
         self.reply(b'ok')
 
-if __name__=='__main__':
+def main():
+    global studio, url, port, upload_svg
     parser = argparse.ArgumentParser()
     parser.add_argument('--ip',type=ipaddress.IPv4Address)
-    parser.add_argument('--port',type=int,default=8080)
+    parser.add_argument('--port',type=int)
+    parser.add_argument('--no-browser', action='store_true')
     parser.add_argument('--preview', metavar='THEME', help='Loopback only, disposable sample event')
     args = parser.parse_args()
     if args.preview:
         args.ip = ipaddress.IPv4Address('127.0.0.1')
-    port = args.port
-    ip = args.ip
-    if not ip:
-        for device in ['en0','en1']:
-            value = subprocess.run(['/usr/sbin/ipconfig','getifaddr',device],capture_output=True,text=True).stdout.strip()
-            if value:
-                ip = ipaddress.IPv4Address(value)
-                break
-    if not ip or not ip.is_private:
-        raise SystemExit('Specify the local Wi-Fi IPv4 address with --ip ADDRESS')
-    url = f'http://{ip}:{port}/upload'
-    preview = tempfile.TemporaryDirectory(dir='.build') if args.preview else None
-    studio = Studio(Path(preview.name) if preview else Path.cwd(),wifi_code,ip.is_loopback,args.preview)
-    upload_svg = qr(url)
+    ip = args.ip or choose_ip()
+    if not allowed(ip):
+        parser.error('Use a private LAN address or 127.0.0.1.')
+    if args.port is not None and not 0 <= args.port <= 65535:
+        parser.error('Specify a valid port.')
+    if PORTABLE:
+        import PIL, pillow_heif, segno
+    root = data_root()
+    root.mkdir(parents=True,exist_ok=True)
+    temp = root if WINDOWS else ROOT/'.build'
+    preview = tempfile.TemporaryDirectory(dir=temp) if args.preview else None
+    studio = Studio(Path(preview.name) if preview else root,wifi_code,ip.is_loopback,args.preview)
     ThreadingHTTPServer.request_queue_size = 64
-    host = ThreadingHTTPServer(('127.0.0.1',port),Handler)
-    if not ip.is_loopback:
-        guest = ThreadingHTTPServer((str(ip),port),Handler)
+    host,guest,port = listen(ThreadingHTTPServer,Handler,ip,args.port)
+    url = f'http://{ip}:{port}/upload'
+    upload_svg = qr(url)
+    if guest:
         threading.Thread(target=guest.serve_forever,daemon=True).start()
     print(f'Studio http://127.0.0.1:{port}/studio | Display http://127.0.0.1:{port}/  |  Guest {url}  |  Ctrl+C to stop',flush=True)
+    if WINDOWS and not args.no_browser:
+        from launcher import controls
+        controls(host,studio,lock,port)
     try:
         host.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
+        if guest:
+            guest.shutdown()
+            guest.server_close()
         host.server_close()
-        if args.preview:
+        if preview:
             preview.cleanup()
+
+
+if __name__=='__main__':
+    main()

@@ -3,22 +3,23 @@ import base64
 import json
 import re
 import shutil
-import subprocess
 import uuid
 from pathlib import Path
 
 from design import compile_design
+from platform_host import ROOT, valid_id
+from photo import convert
 from events import validate
 
 
 def read(path):
-    return json.loads(path.read_text())
+    return json.loads(path.read_text(encoding='utf-8'))
 
 
 def put(path, text):
     tmp = path.with_name('.' + uuid.uuid4().hex)
     try:
-        tmp.write_text(text)
+        tmp.write_text(text,encoding='utf-8')
         tmp.replace(path)
     finally:
         tmp.unlink(missing_ok=True)
@@ -26,7 +27,7 @@ def put(path, text):
 
 def value(directory, key):
     path = directory / (key+'.json')
-    return read(path if path.exists() else Path(key+'.example.json'))
+    return read(path if path.exists() else (ROOT/(key+'.example.json')))
 
 
 class Studio:
@@ -38,15 +39,15 @@ class Studio:
         self.local = loopback
         self.sample = bool(sample)
         self.busy = 0
-        self.themes = sorted(p.parent.name for p in Path('themes').glob('*/theme.css')
+        self.themes = sorted(p.parent.name for p in (ROOT/'themes').glob('*/theme.css')
                              if re.fullmatch('[a-z][a-z0-9-]{0,39}',p.parent.name))
         if self.active.is_file():
-            self.switch(self.active.read_text().strip())
+            self.switch(self.active.read_text(encoding='utf-8').strip())
         else:
             self.create('The Summer Social',sample or 'capiz')
 
     def switch(self, name):
-        if not isinstance(name,str) or not re.fullmatch('[a-z0-9][a-z0-9-]{0,63}',name):
+        if not valid_id(name):
             raise ValueError('Invalid event ID')
         d = self.events/name
         if not d.is_dir() or d.is_symlink() or not (d/'event.json').is_file():
@@ -72,12 +73,14 @@ class Studio:
         if theme not in self.themes:
             raise ValueError('Unknown theme')
         name = re.sub('[^a-z0-9]+','-',title.lower())[:50].strip('-') or 'event'
+        if not valid_id(name):
+            name = 'event-'+name
         if (self.events/name).exists():
             name += '-'+uuid.uuid4().hex[:8]
         d = self.events/name
         d.mkdir(mode=0o700,parents=True)
         for key in ('event','design','wifi'):
-            data = read(Path(key+'.example.json'))
+            data = read((ROOT/(key+'.example.json')))
             if key=='event':
                 data.update(title=title.strip(),theme=theme)
             put(d/(key+'.json'),json.dumps(data,indent=2)+'\n')
@@ -98,7 +101,7 @@ class Studio:
             except (ValueError,KeyError,OSError,TypeError):
                 continue
         style = self.directory/'theme.css'
-        override = style.read_text() if style.is_file() and not style.is_symlink() else ''
+        override = style.read_text(encoding='utf-8') if style.is_file() and not style.is_symlink() else ''
         return dict(self.stats(),override=override,id=self.directory.name,events=choices,event=self.event,
                     design=self.design,themes=self.themes,local=self.local,sample=self.sample,
                     configured=bool(self.wifi_svg),wifi={k:self.wifi.get(k) for k in ('ssid','security','hidden')})
@@ -139,8 +142,7 @@ class Studio:
             raw = base64.b64decode(data['image'],validate=True)
             if len(raw)>8*1024**2:
                 raise ValueError('Choose an image up to 8 MiB.')
-            result = subprocess.check_output(['.build/media'],input=raw,timeout=30)
-            jpeg = result.split(b'\n',1)[1]
+            _, jpeg = convert(raw)
             if len(jpeg)>8*1024**2:
                 raise ValueError('Choose a smaller background.')
             design['background'] = uuid.uuid4().hex+'.jpg'

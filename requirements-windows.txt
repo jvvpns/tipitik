@@ -1,0 +1,5 @@
+# Windows x64, CPython 3.12. Build environment only.
+Pillow==13.0.0
+pillow-heif==1.9.0
+segno==1.6.6
+pyinstaller==6.22.3

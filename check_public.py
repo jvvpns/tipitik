@@ -10,6 +10,8 @@ def git(*args):
     return subprocess.check_output(['git', *args], cwd=Path(__file__).resolve().parent)
 
 allowed = set("""
+.github/workflows/windows-beta.yml .gitattributes WINDOWS.md requirements-windows.txt
+launcher.py build_windows.py platform_host.py photo.py test_platform.py
 .gitignore AGENTS.md LICENSE README.md check_public.py event.example.json
 studio.py docs/studio.jpg public/studio/index.html public/studio/studio.css public/studio/studio.js
 public/studio/font.css public/studio/OFL.txt public/studio/logo.svg

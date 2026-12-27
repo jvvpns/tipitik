@@ -33,3 +33,6 @@ slides/
 *.key
 *.p12
 *.pfx
+/.venv/
+/build/
+*.spec
