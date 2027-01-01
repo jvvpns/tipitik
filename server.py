@@ -99,7 +99,7 @@ class Handler(BaseHTTPRequestHandler):
         if re.fullmatch(r'/studio/palette/([0-9a-fA-F]{6})?/([0-9a-fA-F]{6})?',path):
             colors = ['#'+c if c else '' for c in path.split('/')[3:]]
             return palette(*colors).encode(),'text/css'
-        if path in ('/studio/font.css','/studio/studio.css','/studio/studio.js','/studio/logo.svg'):
+        if path in ('/studio/font.css','/studio/studio.css','/studio/studio.js','/studio/logo.svg','/studio/tipitik-reverse.svg'):
             mime = {'css':'text/css','js':'text/javascript','svg':'image/svg+xml'}[path.split('.')[-1]]
             return Path('public'+path).read_bytes(),mime
         if path.startswith('/studio/pack/'):

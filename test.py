@@ -137,7 +137,7 @@ with tempfile.TemporaryDirectory(dir='.build') as directory:
         request('/wifi.svg',status=404)
         request('/photo',sample,403)
         print('Separate albums, three themes and stale uploads passed')
-        for path in ('/studio','/studio/state','/studio/stats','/studio/view/telon','/studio/phone/frame','/studio/palette/ff0000/','/studio/pack/tuldok/thumb.jpg','/studio/studio.js'):
+        for path in ('/studio','/studio/state','/studio/stats','/studio/view/telon','/studio/phone/frame','/studio/palette/ff0000/','/studio/pack/tuldok/thumb.jpg','/studio/studio.js','/studio/logo.svg','/studio/tipitik-reverse.svg'):
             assert request(path)
             request(path,status=404,host='192.168.0.8:18176')
         for path in ('/studio/view/unknown','/studio/pack/telon/OFL.txt','/studio/palette/red;/'):

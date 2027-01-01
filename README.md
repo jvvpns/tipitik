@@ -1,4 +1,7 @@
-<img src="public/studio/logo.svg" width="64" alt="Tipitik shell rosette">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="public/studio/tipitik-reverse.svg">
+  <img src="public/studio/tipitik.svg" width="240" alt="Tipitik">
+</picture>
 
 # Tipitik Studio
 

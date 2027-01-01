@@ -12,7 +12,7 @@ def git(*args):
 allowed = set("""
 .gitignore AGENTS.md LICENSE README.md check_public.py event.example.json
 studio.py docs/studio.jpg public/studio/index.html public/studio/studio.css public/studio/studio.js
-public/studio/font.css public/studio/OFL.txt public/studio/logo.svg
+public/studio/font.css public/studio/OFL.txt public/studio/logo.svg public/studio/tipitik.svg public/studio/tipitik-reverse.svg
 events.py media.m design.py design.example.json DESIGN.md
 public/gl.js public/stage.js public/phone.js public/frame/art.js public/frame/scene.js public/frame/theme.css public/index.html public/style.css
 public/upload.html qr.js server.py start.command test.py wifi.example.json
@@ -27,7 +27,7 @@ if json.loads(git('show', ':wifi.example.json')) != dict(ssid='',password='',sec
     raise SystemExit('Reset staged Wi-Fi example to blank defaults.')
 # Every binary file is listed with the digest that was reviewed. Any other binary fails the text check.
 approved = {
-    'docs/studio.jpg': '5aff910ee455f0101c86d655f245bfa1efd9bd67b9ec3c5971ff9fe8b1b1db8a',
+    'docs/studio.jpg': 'c0ec892fcf170c68f15fa6275bbacec6a9333d121a7a05c72889034c449b24af',
     'docs/ventanilla.jpg': '8555881d482b174723b1cca4af0c1ee72a1d191030760c9a6145f4a2322c4963',
     'docs/ventanilla-phone.jpg': 'c152ee122df595159a398d0c82f0e49ad72a2f2319202035a875017fb366fd6d',
     'docs/telon.jpg': 'c5ffe37b0ffb564f0dd8a9f3cbfdb9133c262e3c3b636d4dda318b4258019828',

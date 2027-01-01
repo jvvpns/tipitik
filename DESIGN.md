@@ -6,7 +6,7 @@ Start with one detail the host recognizes. A window at a grandparent's house, th
 
 ## Studio identity
 
-The eight-pane rosette combines a shell window and a camera aperture, with a golden sun at its center. Studio is a neutral dark workspace with one pearl accent and locally bundled Figtree labels, so the event is the only colorful thing on screen. Keep editing tools quieter than the preview.
+The Tipitik H1D.2 mark pairs a smiling, tilted T with a mango dot above the middle i. Use the ivory wordmark on dark backgrounds, the deep teal version on light backgrounds and the mango icon in compact spaces. Keep the neutral dark workspace, pearl controls and locally bundled Figtree labels so the event preview stays prominent.
 
 Use the host-only /studio page to edit a draft. Welcome previews the opening scene, Slideshow shows the latest photo beside both QR codes, and Phone previews guest copy. Previews load the same page, scene and styles as the live display. Save before presenting. Design settings are stored in the same files as manual edits.
 

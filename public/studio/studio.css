@@ -6,7 +6,7 @@ header,.actions,.brand,.scope,.picker,.toolbar,.metrics,.metrics span,.tabs,butt
 header{height:68px;gap:26px;padding:0 20px;background:var(--panel);border-bottom:1px solid var(--line)}
 .brand{font-weight:750;font-size:19px;letter-spacing:-.02em;white-space:nowrap}
 .brand span{font-weight:450;margin-left:5px;color:var(--quiet)}
-.brand img{width:30px;margin-right:9px}
+.brand img{display:block;width:120px;height:auto}
 button,input,select{font:inherit;color:inherit;accent-color:var(--pearl)}
 button,select,input:not([type=checkbox],[type=color],[type=range]){min-height:44px;border-radius:7px;background:var(--raised);border:1px solid transparent;padding:8px 14px}
 select,input:not([type=checkbox],[type=color],[type=range]){border-color:var(--field);background:var(--ground)}
@@ -126,7 +126,7 @@ body:has(.large) #expand{position:fixed;top:8px;right:8px;z-index:12;background:
 }
 @media(max-width:480px){
  #format{visibility:hidden}.toolbar{gap:4px}#views button{padding-inline:10px}
- .brand{font-size:0}.actions{gap:6px}.actions button,#create{padding-inline:10px}
+ .brand img{width:34px}.actions{gap:6px}.actions button,#create{padding-inline:10px}
  .metrics{gap:10px 16px}.panel{padding:16px 14px}#recent img{flex:1;min-width:0;width:auto}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
